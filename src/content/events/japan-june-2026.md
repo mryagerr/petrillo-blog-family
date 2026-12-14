@@ -3,6 +3,7 @@ title: "Japan — June 2026"
 description: "Nineteen nights across Japan for Michael, Brittany, and the boys (7 and 4) — Tokyo Bay and Disney, the Hakone hot springs, a week in Osaka with day trips to Kyoto and Kobe, and back to Tokyo for Michael's birthday. Entirely car-free, start to finish."
 type: "gathering"
 pubDate: "Jul 23 2026"
+draft: true               # retired: past event, hidden from the site lists
 eventDate: "Jun 5 2026"
 endDate: "Jun 24 2026"
 locationName: "Tokyo, Hakone & Osaka"

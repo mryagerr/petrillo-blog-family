@@ -3,6 +3,7 @@ title: "Joshua's 5th Birthday"
 description: "Joshua is turning 5 and we're throwing a sunny, end-of-summer water-balloon bash! Expect a splash zone, backyard games, cake, and a whole lot of happy chaos. Come ready to get wet."
 type: "birthday"
 pubDate: 2026-08-02
+draft: true               # retired: past event, hidden from the site lists
 eventDate: 2026-08-29
 startTime: "11:00 AM"
 locationName: "The Petrillo home (San Diego)"
