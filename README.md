@@ -37,6 +37,7 @@ pubDate: "Jul 22 2026"     # when you posted it
 eventDate: "Aug 15 2026"   # the day it happens (omit or set tbd: true if undecided)
 endDate: "Aug 15 2026"     # optional — only for multi-day events
 startTime: "12:00 PM"      # optional — omit for an all-day event
+endTime: "4:00 PM"         # optional — calendars assume 2 hours without it
 locationName: "Riverside Park Pavilion"
 locationCity: "Springfield, IL"
 locationPrivate: false     # true = a private home (see PII rules below)
@@ -46,6 +47,7 @@ rsvpUrl: "https://forms.gle/your-form"      # optional; falls back to the contac
 rsvpNote: "Let us know by Aug 1."           # optional
 comingCount: 14            # optional — a NUMBER ONLY, never a guest list
 heroImage: "/event-placeholder.svg"         # optional
+inviteUrl: "/summer-bbq-invite/"            # optional — a custom invitation page the card opens
 details:                   # optional bullet list of "what to know"
   - "Kid-friendly!"
   - "Parking behind the pavilion."

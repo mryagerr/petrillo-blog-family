@@ -6,7 +6,7 @@ interface Props {
 }
 
 const { event } = Astro.props;
-const { eventDate, endDate, startTime, tbd } = event.data;
+const { eventDate, endDate, startTime, endTime, tbd } = event.data;
 
 const fmt = (d: Date) =>
 	d.toLocaleDateString("en-us", {
@@ -23,7 +23,12 @@ if (tbd || !eventDate) {
 	whenText = `${fmt(eventDate)} – ${fmt(endDate)}`;
 } else {
 	whenText = fmt(eventDate);
-	whenText += startTime ? ` · ${startTime}` : " · All day";
+	if (startTime) {
+		whenText += ` · ${startTime}`;
+		if (endTime) whenText += ` – ${endTime}`;
+	} else {
+		whenText += " · All day";
+	}
 }
 ---
 
