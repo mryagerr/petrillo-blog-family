@@ -1,0 +1,475 @@
+---
+// New Year's Eve 2026 invitation page — "Let's build the new year!"
+// A standalone, self-styled page (night-sky theme) served at /nye-2026/.
+// Text lives right in the markup below; edit it there.
+// PII: no street address on this page — "at our place" only, and responses
+// go through the RSVP form link.
+import BaseHead from "../components/BaseHead.astro";
+
+const PAGE_TITLE = "New Year's Eve 2026 – You're invited";
+const PAGE_DESCRIPTION =
+	"You're invited · Family New Year's Eve. Thursday, December 31, 4:00 to 10:00 PM.";
+const RSVP_URL = "https://forms.gle/TopFqndPnoPi4JxL6";
+const RSVP_LABEL = "forms.gle/TopFqndPnoPi4JxL6";
+
+// Palette
+const RED = "#E8483C";
+const YELLOW = "#FFC83D";
+const BLUE = "#3D8BFF";
+const GREEN = "#3FBF6A";
+
+// ---------------------------------------------------------------------------
+// Night-sky decoration: scattered stars + four starburst fireworks.
+// Drawn in a 940 × 360 box that sits behind the heading.
+// ---------------------------------------------------------------------------
+const SKY_W = 940;
+const SKY_H = 360;
+
+// Small deterministic pseudo-random generator so the stars are identical on
+// every build (no layout shift between deploys).
+let seed = 2027;
+const rand = () => {
+	seed = (seed * 16807) % 2147483647;
+	return (seed - 1) / 2147483646;
+};
+const stars = Array.from({ length: 46 }, () => ({
+	x: Math.round(rand() * SKY_W),
+	// Weighted toward the top of the sky.
+	y: Math.round(rand() ** 1.6 * SKY_H),
+	r: rand() < 0.25 ? 2 : 1.2,
+}));
+
+interface Burst {
+	cx: number;
+	cy: number;
+	r: number;
+	rays: number;
+	color: string;
+}
+const bursts: Burst[] = [
+	{ cx: 150, cy: 80, r: 58, rays: 12, color: YELLOW }, // top left
+	{ cx: 790, cy: 92, r: 78, rays: 14, color: RED }, // top right, largest
+	{ cx: 888, cy: 238, r: 40, rays: 10, color: BLUE }, // right, smaller
+	{ cx: 64, cy: 238, r: 30, rays: 10, color: GREEN }, // left, smallest
+];
+const rays = (b: Burst) =>
+	Array.from({ length: b.rays }, (_, i) => {
+		const a = (i / b.rays) * Math.PI * 2;
+		const inner = b.r * 0.28;
+		const outer = b.r * 0.86;
+		const f = (n: number) => Math.round(n * 10) / 10;
+		return {
+			x1: f(b.cx + Math.cos(a) * inner),
+			y1: f(b.cy + Math.sin(a) * inner),
+			x2: f(b.cx + Math.cos(a) * outer),
+			y2: f(b.cy + Math.sin(a) * outer),
+			dx: f(b.cx + Math.cos(a) * b.r),
+			dy: f(b.cy + Math.sin(a) * b.r),
+		};
+	});
+
+// ---------------------------------------------------------------------------
+// "2027" in pixel-art toy bricks: each digit is a 3-wide × 5-tall grid.
+// A brick with no brick directly above it gets two studs on top.
+// ---------------------------------------------------------------------------
+const DIGITS: Record<string, string[]> = {
+	"2": ["111", "001", "111", "100", "111"],
+	"0": ["111", "101", "101", "101", "111"],
+	"7": ["111", "001", "001", "001", "001"],
+};
+const YEAR: { digit: string; color: string; dark: string }[] = [
+	{ digit: "2", color: RED, dark: "#B8362C" },
+	{ digit: "0", color: YELLOW, dark: "#D9A01C" },
+	{ digit: "2", color: BLUE, dark: "#2A67C9" },
+	{ digit: "7", color: GREEN, dark: "#2D9450" },
+];
+const BRICK_W = 40;
+const BRICK_H = 24;
+const GAP = 2;
+const STUD_H = 6;
+const DIGIT_GAP = 26;
+const DIGIT_W = 3 * BRICK_W + 2 * GAP;
+const YEAR_W = YEAR.length * DIGIT_W + (YEAR.length - 1) * DIGIT_GAP;
+const YEAR_H = STUD_H + 5 * BRICK_H + 4 * GAP;
+
+const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
+	const rows = DIGITS[digit];
+	const out: { x: number; y: number; color: string; dark: string; studs: boolean }[] = [];
+	rows.forEach((row, r) => {
+		[...row].forEach((cell, c) => {
+			if (cell !== "1") return;
+			out.push({
+				x: d * (DIGIT_W + DIGIT_GAP) + c * (BRICK_W + GAP),
+				y: STUD_H + r * (BRICK_H + GAP),
+				color,
+				dark,
+				studs: r === 0 || rows[r - 1][c] !== "1",
+			});
+		});
+	});
+	return out;
+});
+---
+
+<html lang="en">
+	<head>
+		<BaseHead title={PAGE_TITLE} description={PAGE_DESCRIPTION} />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@500;700;800&display=swap"
+		/>
+	</head>
+	<body class="nye">
+		<main class="page">
+			<header class="top">
+				<svg
+					class="sky"
+					viewBox={`0 0 ${SKY_W} ${SKY_H}`}
+					preserveAspectRatio="xMidYMin meet"
+					aria-hidden="true"
+					focusable="false"
+				>
+					<g fill="#FFFFFF" fill-opacity="0.7">
+						{stars.map((s) => <circle cx={s.x} cy={s.y} r={s.r} />)}
+					</g>
+					{bursts.map((b) => (
+						<g stroke={b.color} fill={b.color} stroke-width="3" stroke-linecap="round">
+							{rays(b).map((ray) => (
+								<>
+									<line x1={ray.x1} y1={ray.y1} x2={ray.x2} y2={ray.y2} />
+									<circle cx={ray.dx} cy={ray.dy} r="3.5" stroke="none" />
+								</>
+							))}
+						</g>
+					))}
+				</svg>
+
+				<p class="eyebrow">You're invited · Family New Year's Eve</p>
+				<h1>Let's build<br />the new year!</h1>
+			</header>
+
+			<svg
+				class="year"
+				viewBox={`0 0 ${YEAR_W} ${YEAR_H}`}
+				aria-hidden="true"
+				focusable="false"
+			>
+				{bricks.map((b) => (
+					<g>
+						{b.studs && (
+							<>
+								<rect x={b.x + 7} y={b.y - STUD_H} width="10" height={STUD_H + 2} rx="2" fill={b.color} />
+								<rect x={b.x + BRICK_W - 17} y={b.y - STUD_H} width="10" height={STUD_H + 2} rx="2" fill={b.color} />
+							</>
+						)}
+						<rect x={b.x} y={b.y} width={BRICK_W} height={BRICK_H} rx="3" fill={b.dark} />
+						<rect x={b.x} y={b.y} width={BRICK_W} height={BRICK_H - 5} rx="3" fill={b.color} />
+					</g>
+				))}
+			</svg>
+
+			<section class="when" aria-label="When">
+				<p class="when-date">Thursday, December 31</p>
+				<p class="when-time">4:00 to 10:00 PM · at our place</p>
+			</section>
+
+			<section class="happening" aria-labelledby="happening-heading">
+				<h2 id="happening-heading">What's happening</h2>
+				<ul class="tiles">
+					<li class="tile">
+						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+							<rect x="15" y="12" width="9" height="8" rx="2" fill={RED} />
+							<rect x="32" y="12" width="9" height="8" rx="2" fill={RED} />
+							<rect x="8" y="18" width="40" height="28" rx="4" fill="#B8362C" />
+							<rect x="8" y="18" width="40" height="22" rx="4" fill={RED} />
+						</svg>
+						<div>
+							<h3>Build "2027"</h3>
+							<p>Kids team up to build a giant 2027 out of Lego bricks.</p>
+						</div>
+					</li>
+					<li class="tile">
+						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+							<g fill="none" stroke={YELLOW} stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+								<path d="M19 6c-3 3 3 5 0 9M28 4c-3 3 3 5 0 9M37 6c-3 3 3 5 0 9" />
+								<path d="M10 24h36" />
+								<path d="M12 24v16a8 8 0 0 0 8 8h16a8 8 0 0 0 8-8V24" />
+								<path d="M12 29H6M44 29h6" />
+								<path d="M24 20h8" />
+							</g>
+						</svg>
+						<div>
+							<h3>Potluck dinner</h3>
+							<p>Bring a dish to share: something for the kids or for the grown-ups.</p>
+						</div>
+					</li>
+					<li class="tile">
+						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+							<path
+								d="M28 4c2 7 11 12 11 22a11 11 0 0 1-22 0c0-5 3-8 5-10 0 4 2 6 4 6-1-6 0-12 2-18z"
+								fill="#FF8A3D"
+							/>
+							<path d="M28 20c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3 0-5 0-8z" fill={YELLOW} />
+							<rect x="8" y="41" width="40" height="7" rx="3.5" fill="#B9773E" transform="rotate(14 28 44.5)" />
+							<rect x="8" y="41" width="40" height="7" rx="3.5" fill="#9A5F2E" transform="rotate(-14 28 44.5)" />
+						</svg>
+						<div>
+							<h3>Fire pit &amp; s'mores</h3>
+							<p>Toast marshmallows around the fire pit on the patio.</p>
+						</div>
+					</li>
+					<li class="tile">
+						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+							<rect x="7" y="7" width="42" height="42" rx="9" fill={BLUE} />
+							<g fill="#FFFFFF">
+								<circle cx="18" cy="18" r="4" />
+								<circle cx="38" cy="18" r="4" />
+								<circle cx="28" cy="28" r="4" />
+								<circle cx="18" cy="38" r="4" />
+								<circle cx="38" cy="38" r="4" />
+							</g>
+						</svg>
+						<div>
+							<h3>Games all night</h3>
+							<p>Party games and silly fun for kids and grown-ups.</p>
+						</div>
+					</li>
+					<li class="tile">
+						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+							<g fill="none" stroke={GREEN} stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+								<circle cx="28" cy="32" r="18" />
+								<path d="M23 5h10M28 5v9" />
+								<path d="M43 15l4-4" />
+								<path d="M28 32V22M28 32l6 4" />
+							</g>
+						</svg>
+						<div>
+							<h3>9 PM countdown</h3>
+							<p>The kids count down with the live Times Square ball drop (midnight in New York!).</p>
+						</div>
+					</li>
+					<li class="tile">
+						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+							<path d="M34 8a20 20 0 1 0 14 30A17 17 0 0 1 34 8z" fill="#C9A2FF" />
+							<path
+								d="M43 6l1.8 4.2L49 12l-4.2 1.8L43 18l-1.8-4.2L37 12l4.2-1.8z"
+								fill="#C9A2FF"
+							/>
+						</svg>
+						<div>
+							<h3>Home by bedtime</h3>
+							<p>We wrap up at 10 PM. Bring a warm layer for fireside time.</p>
+						</div>
+					</li>
+				</ul>
+			</section>
+
+			<section class="cta" aria-labelledby="cta-heading">
+				<h2 id="cta-heading">Are you coming?</h2>
+				<p>Let us know, and sign up for a potluck dish so we have a little of everything.</p>
+				<a class="rsvp" href={RSVP_URL} target="_blank" rel="noopener">RSVP &amp; pick your dish</a>
+				<p class="rsvp-link"><strong>{RSVP_LABEL}</strong></p>
+			</section>
+		</main>
+	</body>
+</html>
+
+<style>
+	.nye {
+		--navy: #0e1a3b;
+		--tile: #18275a;
+		--tile-text: #cbd5f0;
+		--yellow: #ffc83d;
+		--slate: #3a4a6e;
+		background: var(--navy);
+		color: #ffffff;
+		font-family: "Nunito", system-ui, sans-serif;
+		font-weight: 500;
+		font-size: 18px;
+		line-height: 1.55;
+	}
+	.page {
+		width: 940px;
+		max-width: 100%;
+		box-sizing: border-box;
+		margin: 0 auto;
+		padding: 2rem 1rem 3rem;
+		text-align: center;
+	}
+	h1,
+	h2,
+	h3,
+	.when-date {
+		font-family: "Fredoka", "Nunito", system-ui, sans-serif;
+		font-weight: 700;
+	}
+	p {
+		margin: 0;
+	}
+
+	/* --- Heading over the night sky --- */
+	.top {
+		position: relative;
+		padding: 2.5rem 0 1rem;
+	}
+	.sky {
+		position: absolute;
+		inset: 0 0 auto 0;
+		width: 100%;
+		height: auto;
+		z-index: 0;
+		pointer-events: none;
+	}
+	.eyebrow,
+	.top h1 {
+		position: relative;
+		z-index: 1;
+	}
+	.eyebrow {
+		color: var(--yellow);
+		text-transform: uppercase;
+		letter-spacing: 0.18em;
+		font-weight: 800;
+		font-size: 0.85rem;
+		margin-bottom: 0.9rem;
+	}
+	.top h1 {
+		color: #ffffff;
+		font-size: clamp(2.6rem, 10vw, 4.6rem);
+		line-height: 1.05;
+		margin: 0;
+	}
+
+	/* --- 2027 in bricks --- */
+	.year {
+		display: block;
+		width: min(100%, 560px);
+		height: auto;
+		margin: 1.75rem auto 2rem;
+	}
+
+	/* --- When card --- */
+	.when {
+		background: #ffffff;
+		color: var(--navy);
+		border-radius: 26px;
+		padding: 1.4rem 1.5rem;
+		max-width: 560px;
+		margin: 0 auto 2.75rem;
+	}
+	.when-date {
+		font-size: clamp(1.6rem, 6vw, 2.1rem);
+		line-height: 1.2;
+		color: var(--navy);
+	}
+	.when-time {
+		margin-top: 0.35rem;
+		font-weight: 800;
+		color: var(--slate);
+		font-size: 1.05rem;
+	}
+
+	/* --- What's happening --- */
+	.happening h2 {
+		color: var(--yellow);
+		font-size: clamp(1.8rem, 6vw, 2.4rem);
+		margin: 0 0 1.25rem;
+	}
+	.tiles {
+		list-style: none;
+		margin: 0 0 2.75rem;
+		padding: 0;
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 1rem;
+		text-align: left;
+	}
+	.tile {
+		display: flex;
+		align-items: flex-start;
+		gap: 1rem;
+		background: var(--tile);
+		border-radius: 22px;
+		padding: 1.2rem 1.25rem;
+		margin: 0;
+	}
+	.icon {
+		flex: 0 0 56px;
+		width: 56px;
+		height: 56px;
+	}
+	.tile h3 {
+		color: #ffffff;
+		font-size: 1.3rem;
+		line-height: 1.25;
+		margin: 0.1rem 0 0.3rem;
+	}
+	.tile p {
+		color: var(--tile-text);
+		font-size: 1rem;
+	}
+
+	/* --- Call to action --- */
+	.cta {
+		background: var(--yellow);
+		color: var(--navy);
+		border-radius: 28px;
+		padding: 2rem 1.5rem;
+	}
+	.cta h2 {
+		color: var(--navy);
+		font-size: clamp(1.8rem, 6vw, 2.4rem);
+		margin: 0 0 0.5rem;
+	}
+	.cta p {
+		max-width: 34em;
+		margin: 0 auto;
+		font-weight: 700;
+	}
+	.rsvp {
+		display: inline-block;
+		margin: 1.4rem 0 0.9rem;
+		padding: 0.85em 1.8em;
+		border-radius: 999px;
+		background: var(--navy);
+		color: #ffffff;
+		font-weight: 800;
+		font-size: 1.1rem;
+		text-decoration: none;
+	}
+	.rsvp:hover {
+		background: var(--tile);
+		color: #ffffff;
+	}
+	.rsvp:focus-visible {
+		outline: 3px solid var(--navy);
+		outline-offset: 4px;
+	}
+	.rsvp-link strong {
+		font-weight: 800;
+		word-break: break-all;
+	}
+
+	/* Phones: the sky scales down with the width, so start the text just
+	   below the top fireworks and keep the label clear of the side bursts. */
+	@media (max-width: 699px) {
+		.top {
+			padding-top: 21vw;
+		}
+		.eyebrow {
+			max-width: 78%;
+			margin-left: auto;
+			margin-right: auto;
+		}
+	}
+	@media (min-width: 700px) {
+		.page {
+			padding: 3rem 1.5rem 4rem;
+		}
+		.tiles {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+</style>
