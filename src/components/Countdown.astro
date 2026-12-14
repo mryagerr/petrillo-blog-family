@@ -1,6 +1,6 @@
 ---
 import type { EventEntry } from "../lib/events";
-import { hasDate } from "../lib/events";
+import { hasDate, eventLink } from "../lib/events";
 
 interface Props {
 	event: EventEntry;
@@ -17,7 +17,7 @@ const dated = hasDate(event);
 const target = dated ? new Date(event.data.eventDate!) : null;
 if (target) target.setHours(9, 0, 0, 0);
 const iso = target?.toISOString();
-const url = `/events/${event.id}/`;
+const url = eventLink(event);
 ---
 
 {

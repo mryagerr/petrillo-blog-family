@@ -17,7 +17,7 @@ interface Props {
 }
 
 const { event, isPast } = Astro.props;
-const { title, description, heroImage, host, details, gallery, recap, albumUrl } =
+const { title, description, heroImage, host, details, gallery, recap, albumUrl, inviteUrl } =
 	event.data;
 const showGallery = mayRevealGallery() && gallery.length > 0;
 const showCountdown = !isPast && hasDate(event);
@@ -52,6 +52,14 @@ const showCountdown = !isPast && hasDate(event);
 						</div>
 					)}
 					{isPast && recap && <p class="recap">“{recap}”</p>}
+
+					{inviteUrl && (
+						<div class="album no-print">
+							<a class="album-btn" href={inviteUrl}>
+								<span aria-hidden="true">💌</span> See the invitation
+							</a>
+						</div>
+					)}
 
 					{albumUrl && (
 						<div class="album no-print">

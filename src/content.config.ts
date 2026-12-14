@@ -25,6 +25,9 @@ const events = defineCollection({
 		endDate: z.coerce.date().optional(),
 		// Human-readable start time, e.g. "6:00 PM". Omit for an all-day event.
 		startTime: z.string().optional(),
+		// Optional human-readable end time, e.g. "10:00 PM". Used for calendar
+		// entries; without it, calendars assume the event runs 2 hours.
+		endTime: z.string().optional(),
 		// Force "Date TBD" even if no date is set.
 		tbd: z.boolean().default(false),
 
@@ -79,6 +82,11 @@ const events = defineCollection({
 		// trip memories. Shown as a prominent button near the top of the event —
 		// use for albums you're happy to share with anyone who has the site link.
 		albumUrl: z.string().url().optional(),
+
+		// Optional link to a custom invitation page for this event (e.g.
+		// "/nye-2026/"). When set, the event's card on the homepage opens that
+		// page, and the event's own page shows a button to it.
+		inviteUrl: z.string().optional(),
 
 		// Hide an event from the site without deleting it.
 		draft: z.boolean().default(false),
