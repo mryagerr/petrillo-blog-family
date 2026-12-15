@@ -5,7 +5,7 @@ type: "birthday"
 pubDate: 2026-08-02
 eventDate: 2026-08-29
 startTime: "11:00 AM"
-locationName: "The Petrillo home (San Diego)"
+locationName: "At our place"
 locationPrivate: true
 host: "The Petrillo family"
 rsvpUrl: "https://evite.me/fyCf5qN9T4"
