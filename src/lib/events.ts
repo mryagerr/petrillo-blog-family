@@ -1,12 +1,20 @@
-import { getCollection, type CollectionEntry } from "astro:content";
-import { ACCESS_MODE, SITE_TITLE } from "../consts";
+import { getCollection, getEntry, type CollectionEntry } from "astro:content";
+import { ACCESS_MODE, SITE_TIMEZONE, SITE_TITLE } from "../consts";
 
 export type EventEntry = CollectionEntry<"events">;
 
-const startOfToday = () => {
-	const d = new Date();
-	d.setHours(0, 0, 0, 0);
-	return d;
+// Event dates in frontmatter (e.g. 2026-12-31) are stored as midnight UTC on
+// that calendar day. "Today" is represented the same way, using the calendar
+// date in SITE_TIMEZONE — so an event moves to Past at midnight family time,
+// whatever time zone the server runs in.
+const startOfToday = (): Date => {
+	const ymd = new Intl.DateTimeFormat("en-CA", {
+		timeZone: SITE_TIMEZONE,
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+	}).format(new Date()); // "YYYY-MM-DD"
+	return new Date(`${ymd}T00:00:00Z`);
 };
 
 // The last day an event is "active" (endDate for multi-day, else eventDate).
@@ -16,19 +24,35 @@ const lastDayOf = (e: EventEntry): Date | undefined =>
 export const hasDate = (e: EventEntry): boolean =>
 	!e.data.tbd && !!e.data.eventDate;
 
+// Whether an event has finished (its last day is before today).
+export function isPastEvent(e: EventEntry): boolean {
+	const last = lastDayOf(e);
+	return !e.data.tbd && !!last && last < startOfToday();
+}
+
+// All published (non-draft) events.
+export async function getPublishedEvents(): Promise<EventEntry[]> {
+	return (await getCollection("events")).filter((e) => !e.data.draft);
+}
+
+// One published event by its slug, or undefined if it doesn't exist or is a
+// draft. Use this anywhere a single event is looked up from a URL.
+export async function getPublishedEvent(
+	slug: string | undefined,
+): Promise<EventEntry | undefined> {
+	if (!slug) return undefined;
+	const e = await getEntry("events", slug);
+	return e && !e.data.draft ? e : undefined;
+}
+
 // Sort events into upcoming (soonest first) and past (most recent first).
 // Undated / TBD events are treated as upcoming and sorted to the end.
 export async function getSortedEvents(): Promise<{
 	upcoming: EventEntry[];
 	past: EventEntry[];
 }> {
-	const all = (await getCollection("events")).filter((e) => !e.data.draft);
-	const today = startOfToday();
-
-	const isPast = (e: EventEntry) => {
-		const last = lastDayOf(e);
-		return !e.data.tbd && !!last && last < today;
-	};
+	const all = await getPublishedEvents();
+	const isPast = isPastEvent;
 
 	const upcoming = all
 		.filter((e) => !isPast(e))
@@ -101,13 +125,56 @@ function parseTime(s?: string): { h: number; m: number } | null {
 	return { h, m: min };
 }
 
-// Floating local time value: YYYYMMDDTHHMMSS (no Z — calendar apps read it in
-// the viewer's own timezone, which is what a family event wants).
-function icsLocalDateTime(d: Date, t: { h: number; m: number }) {
-	return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(
-		d.getUTCDate(),
-	)}T${pad(t.h)}${pad(t.m)}00`;
+// How far ahead of UTC a time zone is at a given instant, in milliseconds
+// (e.g. -8 h for Los Angeles in winter). Uses the built-in Intl time-zone data.
+function tzOffsetMs(instant: number, timeZone: string): number {
+	const parts = new Intl.DateTimeFormat("en-US", {
+		timeZone,
+		hourCycle: "h23",
+		year: "numeric",
+		month: "numeric",
+		day: "numeric",
+		hour: "numeric",
+		minute: "numeric",
+		second: "numeric",
+	}).formatToParts(new Date(instant));
+	const get = (type: string) =>
+		Number(parts.find((p) => p.type === type)?.value ?? 0);
+	const asUTC = Date.UTC(
+		get("year"),
+		get("month") - 1,
+		get("day"),
+		get("hour"),
+		get("minute"),
+		get("second"),
+	);
+	return asUTC - (instant - (instant % 1000));
 }
+
+// The exact instant of a wall-clock time on a calendar day in SITE_TIMEZONE.
+// `day` is a frontmatter date (midnight UTC); `minutes` may run past 24h for
+// events that end after midnight.
+function zonedInstant(day: Date, minutes: number): Date {
+	const wall = Date.UTC(
+		day.getUTCFullYear(),
+		day.getUTCMonth(),
+		day.getUTCDate(),
+		0,
+		minutes,
+	);
+	// Two passes so a guess that lands on the other side of a DST change
+	// settles on the right offset.
+	let instant = wall - tzOffsetMs(wall, SITE_TIMEZONE);
+	instant = wall - tzOffsetMs(instant, SITE_TIMEZONE);
+	return new Date(instant);
+}
+
+// UTC date-time value: YYYYMMDDTHHMMSSZ. Calendar apps convert it to each
+// viewer's own time zone, so a 4 PM Pacific party shows as 7 PM in New York.
+const icsUtcDateTime = (d: Date) =>
+	`${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(
+		d.getUTCHours(),
+	)}${pad(d.getUTCMinutes())}00Z`;
 
 const escapeICS = (s: string) =>
 	s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(
@@ -143,24 +210,36 @@ function foldLine(line: string): string {
 const foldICS = (ics: string) =>
 	ics.split("\r\n").map(foldLine).join("\r\n");
 
-// Start and end as floating local date-times, for events with a startTime.
-// The end comes from endTime when given, otherwise start + 2 hours. An end
-// that falls on or before the start (e.g. 8 PM to 1 AM) rolls to the next day.
-function timedRange(e: EventEntry): { start: string; end: string } | null {
-	const startDay = e.data.eventDate!;
+// Start and end instants for events with a startTime, read as wall-clock time
+// in SITE_TIMEZONE. The end comes from endTime when given, otherwise start + 2
+// hours. An end that falls on or before the start (e.g. 8 PM to 1 AM) rolls
+// to the next day.
+function timedInstants(e: EventEntry): { start: Date; end: Date } | null {
+	const startDay = e.data.eventDate;
 	const time = parseTime(e.data.startTime);
-	if (!time) return null;
+	if (!startDay || !time) return null;
 	const startMin = time.h * 60 + time.m;
 	const endTime = parseTime(e.data.endTime);
 	let endMin = endTime ? endTime.h * 60 + endTime.m : startMin + 120;
-	let endDay = e.data.endDate ?? startDay;
+	const endDay = e.data.endDate ?? startDay;
 	if (!e.data.endDate && endMin <= startMin) endMin += 24 * 60;
-	endDay = addDays(endDay, Math.floor(endMin / (24 * 60)));
-	endMin %= 24 * 60;
 	return {
-		start: icsLocalDateTime(startDay, time),
-		end: icsLocalDateTime(endDay, { h: Math.floor(endMin / 60), m: endMin % 60 }),
+		start: zonedInstant(startDay, startMin),
+		end: zonedInstant(endDay, endMin),
 	};
+}
+
+function timedRange(e: EventEntry): { start: string; end: string } | null {
+	const t = timedInstants(e);
+	return t ? { start: icsUtcDateTime(t.start), end: icsUtcDateTime(t.end) } : null;
+}
+
+// The moment an event begins, for the countdown: its startTime on its first
+// day, or 9:00 AM (a friendly, non-midnight time) for all-day events — both
+// in SITE_TIMEZONE. Undefined for undated / TBD events.
+export function eventStartInstant(e: EventEntry): Date | undefined {
+	if (!hasDate(e)) return undefined;
+	return timedInstants(e)?.start ?? zonedInstant(e.data.eventDate!, 9 * 60);
 }
 
 // Build the DTSTART / DTEND lines for one event.
