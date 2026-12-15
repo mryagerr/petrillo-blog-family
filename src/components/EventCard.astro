@@ -1,6 +1,6 @@
 ---
 import type { EventEntry } from "../lib/events";
-import { mayRevealGallery } from "../lib/events";
+import { mayRevealGallery, eventLink } from "../lib/events";
 import TypeTag from "./TypeTag.astro";
 import EventWhen from "./EventWhen.astro";
 import EventLocation from "./EventLocation.astro";
@@ -14,7 +14,7 @@ interface Props {
 
 const { event, variant } = Astro.props;
 const { title, description, host, heroImage, recap, gallery } = event.data;
-const url = `/events/${event.id}/`;
+const url = eventLink(event);
 const showGallery = variant === "past" && mayRevealGallery() && gallery.length > 0;
 ---
 
@@ -55,7 +55,11 @@ const showGallery = variant === "past" && mayRevealGallery() && gallery.length >
 		}
 
 		<a href={url} class="details-link">
-			{variant === "past" ? "See photos & recap" : "See full details"} →
+			{variant === "past"
+				? "See photos & recap"
+				: event.data.inviteUrl
+					? "See the invitation"
+					: "See full details"} →
 		</a>
 	</div>
 </article>

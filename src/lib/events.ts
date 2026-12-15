@@ -48,6 +48,12 @@ export async function getSortedEvents(): Promise<{
 	return { upcoming, past };
 }
 
+// Where an event's card and title link to: its custom invitation page if it
+// has one (inviteUrl), otherwise its own event page.
+export function eventLink(e: EventEntry): string {
+	return e.data.inviteUrl ?? `/events/${e.id}/`;
+}
+
 // A plain-text, PII-safe location string for calendars and cards.
 export function displayLocation(e: EventEntry): string {
 	const parts: string[] = [];
@@ -137,20 +143,32 @@ function foldLine(line: string): string {
 const foldICS = (ics: string) =>
 	ics.split("\r\n").map(foldLine).join("\r\n");
 
+// Start and end as floating local date-times, for events with a startTime.
+// The end comes from endTime when given, otherwise start + 2 hours. An end
+// that falls on or before the start (e.g. 8 PM to 1 AM) rolls to the next day.
+function timedRange(e: EventEntry): { start: string; end: string } | null {
+	const startDay = e.data.eventDate!;
+	const time = parseTime(e.data.startTime);
+	if (!time) return null;
+	const startMin = time.h * 60 + time.m;
+	const endTime = parseTime(e.data.endTime);
+	let endMin = endTime ? endTime.h * 60 + endTime.m : startMin + 120;
+	let endDay = e.data.endDate ?? startDay;
+	if (!e.data.endDate && endMin <= startMin) endMin += 24 * 60;
+	endDay = addDays(endDay, Math.floor(endMin / (24 * 60)));
+	endMin %= 24 * 60;
+	return {
+		start: icsLocalDateTime(startDay, time),
+		end: icsLocalDateTime(endDay, { h: Math.floor(endMin / 60), m: endMin % 60 }),
+	};
+}
+
 // Build the DTSTART / DTEND lines for one event.
 function dtLines(e: EventEntry): string[] {
 	const start = e.data.eventDate!;
-	const time = parseTime(e.data.startTime);
-	if (time) {
-		const startLine = `DTSTART:${icsLocalDateTime(start, time)}`;
-		// Default duration: 2 hours.
-		const endBase = e.data.endDate ?? start;
-		const end = new Date(endBase);
-		const endLine = `DTEND:${icsLocalDateTime(end, {
-			h: time.h + 2,
-			m: time.m,
-		})}`;
-		return [startLine, endLine];
+	const timed = timedRange(e);
+	if (timed) {
+		return [`DTSTART:${timed.start}`, `DTEND:${timed.end}`];
 	}
 	// All-day (DTEND is exclusive → +1 day past the last day).
 	const last = e.data.endDate ?? start;
@@ -205,14 +223,10 @@ export function buildFeedICS(events: EventEntry[]): string {
 // A one-tap "Add to Google Calendar" link.
 export function googleCalendarUrl(e: EventEntry): string {
 	const start = e.data.eventDate!;
-	const time = parseTime(e.data.startTime);
+	const timed = timedRange(e);
 	let dates: string;
-	if (time) {
-		const end = e.data.endDate ?? start;
-		dates = `${icsLocalDateTime(start, time)}/${icsLocalDateTime(end, {
-			h: time.h + 2,
-			m: time.m,
-		})}`;
+	if (timed) {
+		dates = `${timed.start}/${timed.end}`;
 	} else {
 		const last = e.data.endDate ?? start;
 		dates = `${icsDateOnly(start)}/${icsDateOnly(addDays(last, 1))}`;
