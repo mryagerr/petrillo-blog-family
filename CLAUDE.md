@@ -158,8 +158,10 @@ An unlisted page for browsing the family movie/TV/music library (merged in #34).
   `index.json` lists servers or isn't schema v2, or if `public/data/plex/` exists.
 - "Watched" marks live only in each visitor's browser (`localStorage`); nothing
   is sent or stored server-side. Keep it that way: there is no backend.
-- It's `noindex` and filtered out of the sitemap in `astro.config.mjs`, but the
-  header link is public, so treat everything on it as public.
+- Unlike the event pages, `/library` is prerendered at build time (it reads
+  `index.json` then), so its canonical/og URLs use the `site:` placeholder.
+- It's `noindex` like every page (there's no sitemap), but the header link is
+  public, so treat everything on it as public.
 
 ## Working notes from past sessions
 
@@ -194,12 +196,12 @@ owner actually wanted.
   hold commits with real (un-anonymized) server names. The library content they
   had is already on `main` via #34. The session can't delete branches (the
   GitHub API returns 403); the owner deletes them in the GitHub UI.
-- **This GitHub repo is public.** Anything committed stays readable in git
-  history even after it's removed from the site. Keep PII out of commits,
-  branch names, commit messages and PR text.
+- **Keep PII out of commits, branch names, commit messages and PR text** too:
+  the repo is public (see "Other notes").
 - Before starting work, `git fetch` and check for open PRs and unmerged
   branches that touch the same files, so a fix doesn't collide with pending
-  work (e.g. the Dec 2026 site cleanup on `claude/vigilant-clarke-a4mhtl`).
+  work. (The Dec 2026 site cleanup sat unnoticed on a branch for days before
+  it became #36.)
 
 ## Project skills
 
