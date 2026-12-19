@@ -14,7 +14,11 @@ export default defineConfig({
 	// previews. While it's left as example.com, those previews will point at the
 	// wrong host and the hero image will NOT show when you paste a URL in a chat.
 	site: "https://example.com",
-	integrations: [mdx(), sitemap()],
+	integrations: [
+		mdx(),
+		// /library is an unlisted, noindex page — keep it out of the sitemap.
+		sitemap({ filter: (page) => !new URL(page).pathname.startsWith("/library") }),
+	],
 	adapter: cloudflare({
 		platformProxy: {
 			enabled: true,
