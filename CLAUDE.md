@@ -140,6 +140,89 @@ etc. are fine).
 - TypeScript is `astro/tsconfigs/strict` with `strictNullChecks`. Keep it typed.
 - Indentation is tabs, matching existing files.
 
+## Movie Library (`/library`)
+
+An unlisted page for browsing the family movie/TV/music library (merged in #34).
+
+- Files: `src/pages/library.astro` (page + its client script), `src/lib/library.ts`
+  (types and helpers), `public/data/library/{index,titles}.json` (data),
+  `scripts/anonymize-library-data.mjs` (anonymizer). The header has a
+  "Movie Library" link (shown as "Movies" on phones).
+- **It must stay ambiguous.** The page never names the media-server software,
+  never says which server has a title, and never says what the site owner owns.
+  The data is schema v2: no servers, no owner flag, just each title's `copies[]`.
+  Don't add ownership wording, "in my collection" badges, or server filters back.
+- **Never hand-edit or copy a raw export into `public/`.** To refresh the data,
+  run `node scripts/anonymize-library-data.mjs <export-dir>` (see the
+  `refresh-library-data` skill). The build fails (`assertAnonymized()`) if
+  `index.json` lists servers or isn't schema v2, or if `public/data/plex/` exists.
+- "Watched" marks live only in each visitor's browser (`localStorage`); nothing
+  is sent or stored server-side. Keep it that way: there is no backend.
+- Unlike the event pages, `/library` is prerendered at build time (it reads
+  `index.json` then), so its canonical/og URLs use the `site:` placeholder.
+- It's `noindex` like every page (there's no sitemap), but the header link is
+  public, so treat everything on it as public.
+
+## Working notes from past sessions
+
+Lessons learned in earlier sessions. Keep these in mind; they reflect what the
+owner actually wanted.
+
+- **The owner works from a phone.** Requests are short and often come as a
+  screenshot (e.g. a Google Forms response summary). Transcribe what's shown;
+  don't invent anything that isn't in it, and say what you couldn't read.
+- **Form responses → event page:** list items (dishes, counts) without names.
+  The form doesn't show who said what, and the site is public anyway. Use
+  `comingCount` only for a number you can actually read.
+- **Past events stay on the site.** "Retiring" past events with `draft: true`
+  was tried and reverted at the owner's request (Dec 2026). Past events belong
+  in the Past section; only use `draft` when asked to hide a specific event.
+- **No placeholders in shipped content.** Don't leave `[PLACEHOLDER]` bullets or
+  notes-to-self in event pages; ask for the missing detail or leave it out.
+- **Don't invent details** (who's bringing what, times, addresses, logistics).
+  If you add your own suggestion (e.g. "still could use: dessert"), say so.
+
+## Deploys and branches
+
+- **Only `main` is deployed.** Cloudflare builds and deploys from `main`; there
+  is no GitHub Actions workflow. Anything that exists only on a branch, even if
+  it was once deployed by hand, **disappears on the next deploy of `main`**.
+  If the owner says something "was removed" from the live site, first check
+  whether it was ever merged into `main` (`git log origin/main -- <path>`).
+- **Open PRs against `main`, not stacked on another feature branch.** A PR whose
+  base is another branch stays open and unmerged after its base merges (this
+  happened with #32).
+- **Never merge `plex-catalog-data` or `claude/determined-curie-rl0qbm`.** They
+  hold commits with real (un-anonymized) server names. The library content they
+  had is already on `main` via #34. The session can't delete branches (the
+  GitHub API returns 403); the owner deletes them in the GitHub UI.
+- **Keep PII out of commits, branch names, commit messages and PR text** too:
+  the repo is public (see "Other notes").
+- Before starting work, `git fetch` and check for open PRs and unmerged
+  branches that touch the same files, so a fix doesn't collide with pending
+  work. (The Dec 2026 site cleanup sat unnoticed on a branch for days before
+  it became #36.)
+
+## Project skills
+
+Repeatable workflows live in `.claude/skills/`:
+
+- `update-event`: add or update an event page, including from a screenshot of
+  form responses (potluck sign-ups, head counts).
+- `refresh-library-data`: replace the Movie Library data with a new export,
+  anonymized.
+- `ship-to-main`: verify, commit, push and open a PR into `main`; explains that
+  nothing is live until it's merged and `main` is deployed.
+
+## Session tips (cloud container)
+
+- A fresh container has no `node_modules`: run `npm install` before
+  `npm run check`, or it fails with `astro: not found`.
+- During `npm run check`, proxy 403s for `sparrow.cloudflare.com` and
+  `telemetry.astro.build` are telemetry only; the check still passes.
+- The `SESSION` binding warning from `@astrojs/cloudflare` is harmless: the site
+  doesn't use sessions.
+
 ## Git workflow
 
 Small commits with clear messages. `main` is the default branch; feature work
