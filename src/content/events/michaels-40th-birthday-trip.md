@@ -267,6 +267,31 @@ these we can actually pull off:
 It's a lot to get everyone's vacations to line up — but that's exactly the point.
 Bring a group together and we can do more than any one family would on its own.
 
+## Helpful Links
+
+Quick how-tos and official pages for planning your part of the trip.
+
+### How-tos
+
+- 🥤 [How to make a Vegas road soda](#vegas-road-soda) — Pedialyte, your
+  favorite booze, and a big lidded tumbler (grown-ups only).
+
+### Las Vegas
+
+- 🎆 [Fremont Street Experience](https://vegasexperience.com/) — light-canopy
+  show schedules, events, and parking downtown.
+- 🔮 [The Sphere: what to know](https://www.visitlasvegas.com/experience/post/las-vegas-sphere-everything-you-need-to-know)
+  — the official Las Vegas visitor guide to the Sphere and its shows.
+
+### Zion
+
+- 🏜️ [Zion: Plan Your Visit](https://www.nps.gov/zion/planyourvisit/index.htm)
+  — the National Park Service's official planning page.
+- 🚌 [Zion Canyon shuttle](https://www.nps.gov/zion/planyourvisit/zion-canyon-shuttle-system.htm)
+  — how the free park shuttle works and its current schedule.
+- 🥾 [The Narrows from the Bottom Up](https://www.nps.gov/zion/planyourvisit/narrowsbottomup.htm)
+  — the park's guide to the Narrows day hike we're planning.
+
 ## FAQs
 
 **Do I have to visit the whole trip?**
