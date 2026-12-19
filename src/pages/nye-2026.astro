@@ -178,6 +178,12 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 				<p class="when-time">4:00 to 10:00 PM · at our place</p>
 			</section>
 
+			<!-- RSVP up top too, so guests don't have to scroll to find it.
+			     The full "Are you coming?" box is still at the bottom. -->
+			<div class="top-rsvp">
+				<a class="rsvp rsvp--top" href={RSVP_URL} target="_blank" rel="noopener">RSVP &amp; pick your dish</a>
+			</div>
+
 			<section class="happening" aria-labelledby="happening-heading">
 				<h2 id="happening-heading">What's happening</h2>
 				<ul class="tiles">
@@ -372,6 +378,26 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 		font-weight: 800;
 		color: var(--slate);
 		font-size: 1.05rem;
+	}
+
+	/* --- RSVP button under the When card --- */
+	.when {
+		margin-bottom: 1.25rem;
+	}
+	.top-rsvp {
+		margin: 0 0 2.75rem;
+	}
+	.rsvp.rsvp--top {
+		margin: 0;
+		background: var(--yellow);
+		color: var(--navy);
+	}
+	.rsvp.rsvp--top:hover {
+		background: #ffd76a;
+		color: var(--navy);
+	}
+	.rsvp.rsvp--top:focus-visible {
+		outline-color: var(--yellow);
 	}
 
 	/* --- What's happening --- */
