@@ -1,22 +1,19 @@
 ---
-import { getCollection, render } from "astro:content";
+import { render } from "astro:content";
 import EventPost from "../../layouts/EventPost.astro";
+import { getPublishedEvent, isPastEvent } from "../../lib/events";
 
-export async function getStaticPaths() {
-	const events = await getCollection("events");
-	return events.map((event) => ({
-		params: { slug: event.id },
-		props: { event },
-	}));
+// Rendered on each visit (not frozen at build time) so the page flips from
+// "upcoming" (RSVP, countdown) to "past" (recap) on the right day without a
+// redeploy. Drafts and unknown slugs get a 404.
+export const prerender = false;
+
+const event = await getPublishedEvent(Astro.params.slug);
+if (!event) {
+	return new Response("Event not found", { status: 404 });
 }
-
-const { event } = Astro.props;
 const { Content } = await render(event);
-
-const startOfToday = new Date();
-startOfToday.setHours(0, 0, 0, 0);
-const last = event.data.endDate ?? event.data.eventDate;
-const isPast = !event.data.tbd && !!last && last < startOfToday;
+const isPast = isPastEvent(event);
 ---
 
 <EventPost event={event} isPast={isPast}>

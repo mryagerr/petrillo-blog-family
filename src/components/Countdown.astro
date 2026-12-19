@@ -1,6 +1,6 @@
 ---
 import type { EventEntry } from "../lib/events";
-import { hasDate, eventLink } from "../lib/events";
+import { eventLink, eventStartInstant } from "../lib/events";
 
 interface Props {
 	event: EventEntry;
@@ -12,10 +12,10 @@ interface Props {
 }
 
 const { event, eyebrow = "Next up", showTitle = true } = Astro.props;
-const dated = hasDate(event);
-// Countdown targets the start date at 9am local (a friendly, non-midnight time).
-const target = dated ? new Date(event.data.eventDate!) : null;
-if (target) target.setHours(9, 0, 0, 0);
+// Counts down to the event's startTime (or 9 AM for all-day events), in the
+// family's time zone (SITE_TIMEZONE in consts.ts).
+const target = eventStartInstant(event);
+const dated = !!target;
 const iso = target?.toISOString();
 const url = eventLink(event);
 ---

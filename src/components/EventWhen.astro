@@ -14,6 +14,9 @@ const fmt = (d: Date) =>
 		month: "long",
 		day: "numeric",
 		year: "numeric",
+		// Frontmatter dates are stored as midnight UTC; format them in UTC so
+		// the calendar day never shifts with the server's time zone.
+		timeZone: "UTC",
 	});
 
 let whenText: string;

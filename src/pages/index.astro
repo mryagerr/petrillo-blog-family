@@ -7,6 +7,11 @@ import EventCard from "../components/EventCard.astro";
 import { SITE_TITLE, SITE_DESCRIPTION } from "../consts";
 import { getSortedEvents } from "../lib/events";
 
+// Rendered on each visit (not frozen at build time) so events move from
+// Upcoming to Past — and the countdown moves on to the next event — on the
+// right day without a redeploy.
+export const prerender = false;
+
 const { upcoming, past } = await getSortedEvents();
 const nextEvent = upcoming[0];
 ---

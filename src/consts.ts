@@ -5,6 +5,12 @@ export const SITE_TITLE = "The Petrillo Family";
 export const SITE_DESCRIPTION =
 	"Upcoming and past gatherings for the Petrillo family, friends, and relatives.";
 
+// The time zone event times are written in (e.g. startTime: "4:00 PM" means
+// 4 PM here). Calendars convert it for relatives in other time zones, and the
+// site uses it to decide when "today" starts. Uses IANA names, e.g.
+// "America/New_York", "America/Chicago", "America/Los_Angeles".
+export const SITE_TIMEZONE = "America/Los_Angeles";
+
 // ---------------------------------------------------------------------------
 // Access / privacy model
 // ---------------------------------------------------------------------------

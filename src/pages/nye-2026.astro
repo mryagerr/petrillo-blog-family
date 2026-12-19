@@ -6,6 +6,9 @@
 // go through the RSVP form link.
 import BaseHead from "../components/BaseHead.astro";
 
+// Rendered on each visit so its link-preview tags use the live host.
+export const prerender = false;
+
 const PAGE_TITLE = "New Year's Eve 2026 – You're invited";
 const PAGE_DESCRIPTION =
 	"You're invited · Family New Year's Eve. Thursday, December 31, 4:00 to 10:00 PM.";
