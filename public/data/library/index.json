@@ -1,0 +1,112 @@
+{
+ "generatedAt": "2026-12-19 15:39 UTC",
+ "schemaVersion": 1,
+ "servers": [
+  {
+   "id": "mine",
+   "name": "My collection",
+   "mine": true,
+   "libraries": [
+    {
+     "name": "Movies",
+     "type": "movie",
+     "titles": 278,
+     "episodes": 0,
+     "tracks": 0,
+     "sizeGb": 389.5
+    },
+    {
+     "name": "Music",
+     "type": "artist",
+     "titles": 111,
+     "episodes": 0,
+     "tracks": 3954
+    },
+    {
+     "name": "TV Shows",
+     "type": "show",
+     "titles": 57,
+     "episodes": 6011,
+     "tracks": 0,
+     "sizeGb": 3936
+    }
+   ]
+  },
+  {
+   "id": "friend-a",
+   "name": "Friend A",
+   "mine": false,
+   "libraries": [
+    {
+     "name": "Movies",
+     "type": "movie",
+     "titles": 480,
+     "episodes": 0,
+     "tracks": 0,
+     "sizeGb": 779.9
+    },
+    {
+     "name": "Stand Up Comedy",
+     "type": "movie",
+     "titles": 107,
+     "episodes": 0,
+     "tracks": 0,
+     "sizeGb": 119.2
+    },
+    {
+     "name": "TV Shows",
+     "type": "show",
+     "titles": 124,
+     "episodes": 3214,
+     "tracks": 0,
+     "sizeGb": 1390.5
+    }
+   ]
+  },
+  {
+   "id": "friend-b",
+   "name": "Friend B",
+   "mine": false,
+   "libraries": [
+    {
+     "name": "Anime",
+     "type": "show",
+     "titles": 191,
+     "episodes": 4650,
+     "tracks": 0,
+     "sizeGb": 5177.5
+    },
+    {
+     "name": "Movies",
+     "type": "movie",
+     "titles": 2792,
+     "episodes": 0,
+     "tracks": 0,
+     "sizeGb": 29565.1
+    },
+    {
+     "name": "TV Shows",
+     "type": "show",
+     "titles": 424,
+     "episodes": 24594,
+     "tracks": 0,
+     "sizeGb": 36172.9
+    }
+   ]
+  }
+ ],
+ "totals": {
+  "uniqueTitles": 4116,
+  "byKind": {
+   "movie": 3275,
+   "show": 731,
+   "artist": 110
+  },
+  "onAllServers": 14,
+  "episodes": 38469,
+  "tracks": 3954
+ },
+ "files": {
+  "titles": "/data/library/titles.json"
+ }
+}
