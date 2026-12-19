@@ -3,12 +3,11 @@
 // Browse and search the family movie library.
 //
 // Naming: the page never names the media software or says which server has
-// what. It only distinguishes "in my collection" from "not in mine". The
-// browser re-keys titles.json to neutral ids (aliasServers() in
-// src/lib/library.ts) before rendering. (The raw JSON files under /data/ still
-// carry the real ids; the page just doesn't repeat them.)
+// what. It only distinguishes "in my collection" from "not in mine". The data
+// itself is anonymized (scripts/anonymize-library-data.mjs), and the build
+// fails if it isn't (assertAnonymized below).
 //
-// Data: public/data/plex/ (generated outside this repo — don't hand-edit).
+// Data: public/data/library/ (exported, then anonymized — don't hand-edit).
 //   index.json  is read here at build time, so the summary renders without JS.
 //   titles.json is fetched by the browser after the page loads (too big to
 //               inline) and powers search, filters and the result list.
@@ -16,10 +15,11 @@
 // Privacy: this page is marked noindex and is left out of the sitemap
 // (astro.config.mjs) and RSS. noindex only keeps it out of search engines;
 // anyone with the link can still open it.
+import { existsSync } from "node:fs";
 import BaseHead from "../components/BaseHead.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
-import rawIndex from "../../public/data/plex/index.json";
+import rawIndex from "../../public/data/library/index.json";
 import {
 	type CatalogIndex,
 	CATEGORIES,
@@ -27,6 +27,7 @@ import {
 	RESOLUTION_LABELS,
 	SORT_LABELS,
 	WHERE_LABELS,
+	assertAnonymized,
 	formatCount,
 	formatSize,
 	generatedAtIso,
@@ -35,7 +36,16 @@ import {
 } from "../lib/library";
 
 const index = rawIndex as CatalogIndex;
-const titlesUrl = index.files?.titles ?? "/data/plex/titles.json";
+// Fail the build rather than publish real server names.
+assertAnonymized(index);
+if (existsSync("public/data/plex")) {
+	throw new Error(
+		"public/data/plex/ exists: it holds the un-anonymized export. Delete it; " +
+			"the page uses public/data/library/ (see scripts/anonymize-library-data.mjs).",
+	);
+}
+const titlesUrl = index.files?.titles ?? "/data/library/titles.json";
+const mineId = index.servers.find((s) => s.mine)?.id ?? "mine";
 const hasMine = index.servers.some((s) => s.mine);
 const libraries = libraryNames(index);
 const updatedIso = generatedAtIso(index.generatedAt);
@@ -44,7 +54,7 @@ const totalGb = index.servers.reduce((sum, s) => sum + (serverTotalGb(s) ?? 0), 
 // Passed to the client script: just where to fetch the data.
 const clientConfig = {
 	titlesUrl,
-	indexUrl: "/data/plex/index.json",
+	mineId,
 };
 
 const t = index.totals;
@@ -284,15 +294,12 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 		<script>
 			import {
 				type CatalogFilters,
-				type CatalogIndex,
 				type CatalogTitle,
 				type CatalogTitles,
 				type PreparedTitle,
 				DEFAULT_FILTERS,
 				KIND_SINGULAR,
-				aliasServers,
 				isHoliday,
-				aliasTitles,
 				filterTitles,
 				filtersFromParams,
 				filtersToParams,
@@ -306,7 +313,7 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 
 			interface ClientConfig {
 				titlesUrl: string;
-				indexUrl: string;
+				mineId: string;
 			}
 
 			const PAGE_SIZE = 50;
@@ -340,8 +347,7 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 
 			function start(config: ClientConfig) {
 				if (!form || !list || !moreBtn) return;
-				// aliasServers() always gives my server the id "mine".
-				const mineId = "mine";
+				const mineId = config.mineId;
 
 				let all: PreparedTitle[] = [];
 				let results: PreparedTitle[] = [];
@@ -577,17 +583,13 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 				const genreSelect = field<HTMLSelectElement>("genre");
 				if (genreSelect) genreSelect.disabled = true;
 
-				const getJson = <T,>(url: string) =>
-					fetch(url).then((r) => {
+				fetch(config.titlesUrl)
+					.then((r) => {
 						if (!r.ok) throw new Error(`HTTP ${r.status}`);
-						return r.json() as Promise<T>;
-					});
-				Promise.all([getJson<CatalogIndex>(config.indexUrl), getJson<CatalogTitles>(config.titlesUrl)])
-					.then(([index, raw]) => {
-						if (!index || !Array.isArray(index.servers) || !raw || !Array.isArray(raw.titles))
-							throw new Error("Unexpected data");
-						// Re-key to neutral ids ("mine", "friend-a"…) before use; never shown.
-						const data = { titles: aliasTitles(raw.titles, aliasServers(index)) };
+						return r.json() as Promise<CatalogTitles>;
+					})
+					.then((data) => {
+						if (!data || !Array.isArray(data.titles)) throw new Error("Unexpected data");
 						all = prepareTitles(data.titles);
 
 						if (genreSelect) {

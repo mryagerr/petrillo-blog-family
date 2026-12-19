@@ -1,13 +1,12 @@
 // Types and pure helpers for the /library (Movie Library) page.
 //
-// The data lives in public/data/plex/ (generated outside this repo — don't
-// hand-edit it):
+// The data lives in public/data/library/ (exported outside this repo, then
+// anonymized by scripts/anonymize-library-data.mjs — don't hand-edit it):
 //   index.json   small summary, read at build time by src/pages/library.astro
 //   titles.json  every title across every server, fetched in the browser
 //
-// The page never says which server has a title — only "in my collection" or
-// not. Titles are re-keyed to neutral ids (see aliasServers below) in the
-// browser before anything is rendered, and those ids are never displayed.
+// Server ids in the data are already neutral ("mine", "friend-a", …), and the
+// page never says which server has a title — only "in my collection" or not.
 //
 // Optional fields are OMITTED (not null) when empty, so every optional key
 // below is `?:` and the helpers degrade gracefully when one is missing.
@@ -87,7 +86,7 @@ export interface CatalogTitle {
 }
 
 export interface CatalogTitles {
-	generatedAt: string;
+	generatedAt?: string;
 	titles: CatalogTitle[];
 }
 
@@ -563,61 +562,26 @@ export function serverTotalGb(s: CatalogServer): number | undefined {
 }
 
 // ---------------------------------------------------------------------------
-// Anonymous server aliases
+// Anonymity guard
 // ---------------------------------------------------------------------------
 
-export interface ServerAlias {
-	/** Real id from the data. Used only to re-key data; never rendered. */
-	realId: string;
-	/** Neutral id used in the page, its URLs and its markup ("mine", "friend-a"). */
-	id: string;
-	/** Display label ("Mine", "Friend A"). */
-	label: string;
-	mine: boolean;
-	/** Index into the page's badge colors. */
-	color: number;
-}
+/** Ids and names the anonymizer (scripts/anonymize-library-data.mjs) produces. */
+const NEUTRAL_ID = /^(mine|friend-[a-z]+)$/;
+const NEUTRAL_NAME = /^(My collection|Friend [A-Z]+)$/;
 
 /**
- * Deterministic aliases in index.json order: the server marked `mine` is
- * "Mine", the others are "Friend A", "Friend B", … Build time and the browser
- * both call this on the same index.json, so they agree.
+ * Throws if index.json still carries real server ids or names, i.e. the
+ * export was copied in without running the anonymizer. Called at build time
+ * so a bad export fails the build instead of going live.
  */
-export function aliasServers(index: CatalogIndex): ServerAlias[] {
-	let friend = 0;
-	return index.servers.map((s, i) => {
-		if (s.mine) {
-			return { realId: s.id, id: "mine", label: "Mine", mine: true, color: i % 4 };
-		}
-		const n = friend++;
-		const letter =
-			n < 26 ? String.fromCharCode(65 + n) : String(n + 1);
-		return {
-			realId: s.id,
-			id: `friend-${letter.toLowerCase()}`,
-			label: `Friend ${letter}`,
-			mine: false,
-			color: i % 4,
-		};
-	});
-}
-
-/** Returns copies of the titles with server ids replaced by their aliases. */
-export function aliasTitles(
-	titles: readonly CatalogTitle[],
-	aliases: readonly ServerAlias[],
-): CatalogTitle[] {
-	const map = new Map(aliases.map((a) => [a.realId, a.id]));
-	return titles.map((t) => {
-		const on: Record<string, CatalogCopy> = {};
-		const servers: string[] = [];
-		for (const realId of t.servers) {
-			const id = map.get(realId);
-			if (!id) continue;
-			servers.push(id);
-			const copy = t.on[realId];
-			if (copy) on[id] = copy;
-		}
-		return { ...t, servers, on };
-	});
+export function assertAnonymized(index: CatalogIndex): void {
+	const bad = index.servers.filter(
+		(s) => !NEUTRAL_ID.test(s.id) || !NEUTRAL_NAME.test(s.name),
+	);
+	if (bad.length) {
+		throw new Error(
+			`public/data/library/index.json has ${bad.length} server(s) with real ids or names. ` +
+				"Run: node scripts/anonymize-library-data.mjs <export-dir>",
+		);
+	}
 }
