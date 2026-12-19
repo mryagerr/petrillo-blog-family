@@ -5,8 +5,9 @@
 //   index.json   small summary, read at build time by src/pages/library.astro
 //   titles.json  every title across every server, fetched in the browser
 //
-// Server ids in the data are already neutral ("mine", "friend-a", …), and the
-// page never says which server has a title — only "in my collection" or not.
+// The data (schema v2) has no servers and no owner: each title just lists its
+// copies. "Watched" marks live only in the visitor's browser (localStorage);
+// the helpers here take them as a plain Set of title keys.
 //
 // Optional fields are OMITTED (not null) when empty, so every optional key
 // below is `?:` and the helpers degrade gracefully when one is missing.
@@ -19,21 +20,15 @@
 
 export type CatalogKind = "movie" | "show" | "artist";
 
+/** One library name, summed across every collection. */
 export interface CatalogLibrary {
 	name: string;
 	type: CatalogKind;
+	/** Unique titles with at least one copy in a library of this name. */
 	titles: number;
 	episodes?: number;
 	tracks?: number;
 	sizeGb?: number;
-}
-
-export interface CatalogServer {
-	id: string;
-	name: string;
-	/** True for Michael's own server. */
-	mine: boolean;
-	libraries: CatalogLibrary[];
 }
 
 export interface CatalogIndex {
@@ -42,11 +37,11 @@ export interface CatalogIndex {
 	totals: {
 		uniqueTitles: number;
 		byKind: Record<CatalogKind, number>;
-		onAllServers: number;
 		episodes: number;
 		tracks: number;
+		sizeGb?: number;
 	};
-	servers: CatalogServer[];
+	libraries: CatalogLibrary[];
 	files?: { titles?: string };
 }
 
@@ -56,7 +51,7 @@ export interface CatalogAlbum {
 	tracks: number;
 }
 
-/** One server's copy of a title. */
+/** One copy of a title (which collection it's in is deliberately unknown). */
 export interface CatalogCopy {
 	library: string;
 	resolution?: string;
@@ -80,9 +75,8 @@ export interface CatalogTitle {
 	studio?: string;
 	durationMin?: number;
 	released?: string;
-	/** Ids of the servers that have this title. */
-	servers: string[];
-	on: Record<string, CatalogCopy>;
+	/** Every copy, ordered by date added. */
+	copies: CatalogCopy[];
 }
 
 export interface CatalogTitles {
@@ -304,7 +298,7 @@ export function matchesCategory(t: CatalogTitle, id: CategoryId): boolean {
 		);
 	}
 	if (id === "standup") {
-		return t.servers.some((s) => /stand.?up/i.test(t.on[s]?.library ?? ""));
+		return t.copies.some((c) => /stand.?up/i.test(c.library));
 	}
 	const wanted = CATEGORY_GENRES[id] ?? [];
 	return genres.some((g) => wanted.includes(g));
@@ -314,15 +308,16 @@ export function matchesCategory(t: CatalogTitle, id: CategoryId): boolean {
 // Filter state (also the URL query string)
 // ---------------------------------------------------------------------------
 
-export type WhereFilter = "any" | "mine" | "only-mine" | "not-mine";
-export type SortKey = "title" | "year" | "rating" | "added";
+/** Watched filter: everything, only ones marked watched, or only unwatched. */
+export type SeenFilter = "" | "yes" | "no";
 
-export const WHERE_LABELS: Record<WhereFilter, string> = {
-	any: "Anywhere",
-	mine: "In my collection",
-	"only-mine": "Only in my collection",
-	"not-mine": "Not in my collection",
+export const SEEN_LABELS: Record<SeenFilter, string> = {
+	"": "Watched or not",
+	no: "Not watched yet",
+	yes: "Watched",
 };
+
+export type SortKey = "title" | "year" | "rating" | "added";
 
 export const SORT_LABELS: Record<SortKey, string> = {
 	title: "Title A–Z",
@@ -341,7 +336,7 @@ export interface CatalogFilters {
 	yearMin?: number;
 	yearMax?: number;
 	res: ResolutionBucket | "";
-	where: WhereFilter;
+	seen: SeenFilter;
 	sort: SortKey;
 }
 
@@ -352,13 +347,13 @@ export const DEFAULT_FILTERS: CatalogFilters = {
 	library: "",
 	genre: "",
 	res: "",
-	where: "any",
+	seen: "",
 	sort: "title",
 };
 
 const KINDS: readonly string[] = ["movie", "show", "artist"];
 const BUCKETS: readonly string[] = ["4k", "1080", "720", "sd"];
-const WHERES: readonly string[] = ["any", "mine", "only-mine", "not-mine"];
+const SEENS: readonly string[] = ["yes", "no"];
 const SORTS: readonly string[] = ["title", "year", "rating", "added"];
 
 function parseYear(v: string | null): number | undefined {
@@ -371,7 +366,7 @@ function parseYear(v: string | null): number | undefined {
 export function filtersFromParams(params: URLSearchParams): CatalogFilters {
 	const kind = params.get("kind") ?? "";
 	const res = params.get("res") ?? "";
-	const where = params.get("where") ?? "";
+	const seen = params.get("seen") ?? "";
 	const sort = params.get("sort") ?? "";
 	const cat = params.get("cat") ?? "";
 	return {
@@ -383,7 +378,7 @@ export function filtersFromParams(params: URLSearchParams): CatalogFilters {
 		yearMin: parseYear(params.get("from")),
 		yearMax: parseYear(params.get("to")),
 		res: BUCKETS.includes(res) ? (res as ResolutionBucket) : "",
-		where: WHERES.includes(where) ? (where as WhereFilter) : "any",
+		seen: SEENS.includes(seen) ? (seen as SeenFilter) : "",
 		sort: SORTS.includes(sort) ? (sort as SortKey) : "title",
 	};
 }
@@ -399,7 +394,7 @@ export function filtersToParams(f: CatalogFilters): URLSearchParams {
 	if (f.yearMin !== undefined) p.set("from", String(f.yearMin));
 	if (f.yearMax !== undefined) p.set("to", String(f.yearMax));
 	if (f.res) p.set("res", f.res);
-	if (f.where !== "any") p.set("where", f.where);
+	if (f.seen) p.set("seen", f.seen);
 	if (f.sort !== "title") p.set("sort", f.sort);
 	return p;
 }
@@ -412,7 +407,9 @@ export interface PreparedTitle {
 	t: CatalogTitle;
 	search: string;
 	sortKey: string;
-	/** Newest `added` date across servers (ISO string, "" if none). */
+	/** Stable id for watched marks: kind, accent-free title, year. */
+	key: string;
+	/** Newest `added` date across copies (ISO string, "" if none). */
 	latestAdded: string;
 	/** rating, falling back to audienceRating. */
 	score?: number;
@@ -421,12 +418,12 @@ export interface PreparedTitle {
 export function prepareTitles(titles: readonly CatalogTitle[]): PreparedTitle[] {
 	return titles.map((t) => {
 		let latestAdded = "";
-		for (const id of t.servers) {
-			const added = t.on[id]?.added;
-			if (added && added > latestAdded) latestAdded = added;
+		for (const c of t.copies) {
+			if (c.added && c.added > latestAdded) latestAdded = c.added;
 		}
 		return {
 			t,
+			key: titleKey(t),
 			search: normalizeText(t.title),
 			sortKey: titleSortKey(t.title),
 			latestAdded,
@@ -435,17 +432,21 @@ export function prepareTitles(titles: readonly CatalogTitle[]): PreparedTitle[] 
 	});
 }
 
+/** Key for a title's watched mark, stable across data refreshes. */
+export function titleKey(t: CatalogTitle): string {
+	return `${t.kind}|${normalizeText(t.title)}|${t.year ?? ""}`;
+}
+
 /**
  * Filter semantics:
  * - library / resolution: at least one copy matches.
- * - where: "mine" = in my collection; "only-mine" = in mine and nowhere else;
- *   "not-mine" = somewhere else but not in mine.
+ * - seen: uses the visitor's own watched marks (ctx.watched).
  * - cat: see CATEGORIES.
  */
 export function matchesFilters(
 	p: PreparedTitle,
 	f: CatalogFilters,
-	ctx: { mineId: string | undefined; query: string },
+	ctx: { watched: ReadonlySet<string>; query: string },
 ): boolean {
 	const t = p.t;
 	if (f.kind && t.kind !== f.kind) return false;
@@ -456,21 +457,10 @@ export function matchesFilters(
 	if (f.yearMax !== undefined && (t.year === undefined || t.year > f.yearMax))
 		return false;
 	if (f.cat && !matchesCategory(t, f.cat)) return false;
+	if (f.seen === "yes" && !ctx.watched.has(p.key)) return false;
+	if (f.seen === "no" && ctx.watched.has(p.key)) return false;
 
-	const onMine = ctx.mineId !== undefined && t.servers.includes(ctx.mineId);
-	switch (f.where) {
-		case "mine":
-			if (!onMine) return false;
-			break;
-		case "only-mine":
-			if (!onMine || t.servers.length !== 1) return false;
-			break;
-		case "not-mine":
-			if (onMine) return false;
-			break;
-	}
-
-	const copies = t.servers.map((id) => t.on[id]).filter((c) => c !== undefined);
+	const copies = t.copies;
 	if (!copies.length) return false;
 	if (f.library && !copies.some((c) => c.library === f.library)) return false;
 	if (f.res && !copies.some((c) => resolutionBucket(c.resolution) === f.res))
@@ -481,9 +471,9 @@ export function matchesFilters(
 export function filterTitles(
 	all: readonly PreparedTitle[],
 	f: CatalogFilters,
-	mineId: string | undefined,
+	watched: ReadonlySet<string>,
 ): PreparedTitle[] {
-	const ctx = { mineId, query: normalizeText(f.q) };
+	const ctx = { watched, query: normalizeText(f.q) };
 	return all.filter((p) => matchesFilters(p, f, ctx));
 }
 
@@ -542,45 +532,25 @@ export function yearBounds(
 	return Number.isFinite(min) ? { min, max } : undefined;
 }
 
-/** Distinct library names across all servers, alphabetical. */
+/** Library names, alphabetical. */
 export function libraryNames(index: CatalogIndex): string[] {
-	const names = new Set<string>();
-	for (const s of index.servers) for (const l of s.libraries) names.add(l.name);
-	return [...names].sort((a, b) => a.localeCompare(b));
-}
-
-export function serverTotalGb(s: CatalogServer): number | undefined {
-	let total = 0;
-	let any = false;
-	for (const l of s.libraries) {
-		if (l.sizeGb !== undefined) {
-			total += l.sizeGb;
-			any = true;
-		}
-	}
-	return any ? total : undefined;
+	return index.libraries.map((l) => l.name).sort((a, b) => a.localeCompare(b));
 }
 
 // ---------------------------------------------------------------------------
 // Anonymity guard
 // ---------------------------------------------------------------------------
 
-/** Ids and names the anonymizer (scripts/anonymize-library-data.mjs) produces. */
-const NEUTRAL_ID = /^(mine|friend-[a-z]+)$/;
-const NEUTRAL_NAME = /^(My collection|Friend [A-Z]+)$/;
-
 /**
- * Throws if index.json still carries real server ids or names, i.e. the
- * export was copied in without running the anonymizer. Called at build time
- * so a bad export fails the build instead of going live.
+ * Throws if index.json isn't the anonymized schema (v2, no servers), i.e. a
+ * raw export was copied in without running scripts/anonymize-library-data.mjs.
+ * Called at build time so a bad export fails the build instead of going live.
  */
-export function assertAnonymized(index: CatalogIndex): void {
-	const bad = index.servers.filter(
-		(s) => !NEUTRAL_ID.test(s.id) || !NEUTRAL_NAME.test(s.name),
-	);
-	if (bad.length) {
+export function assertAnonymized(index: unknown): asserts index is CatalogIndex {
+	const i = index as Partial<CatalogIndex> & { servers?: unknown };
+	if (i.servers !== undefined || i.schemaVersion !== 2 || !Array.isArray(i.libraries)) {
 		throw new Error(
-			`public/data/library/index.json has ${bad.length} server(s) with real ids or names. ` +
+			"public/data/library/index.json is not anonymized (it lists servers or isn't schema v2). " +
 				"Run: node scripts/anonymize-library-data.mjs <export-dir>",
 		);
 	}

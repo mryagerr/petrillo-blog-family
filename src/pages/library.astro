@@ -2,10 +2,13 @@
 // Movie Library — /library
 // Browse and search the family movie library.
 //
-// Naming: the page never names the media software or says which server has
-// what. It only distinguishes "in my collection" from "not in mine". The data
-// itself is anonymized (scripts/anonymize-library-data.mjs), and the build
-// fails if it isn't (assertAnonymized below).
+// Ambiguity: the page never names the media software, never says which
+// server has a title, and never says what the site owner has. The data itself
+// carries none of that (scripts/anonymize-library-data.mjs, schema v2), and
+// the build fails if it does (assertAnonymized below).
+//
+// Watched: visitors can mark titles watched. Marks are saved only in their own
+// browser (localStorage) — nothing is sent anywhere or published.
 //
 // Data: public/data/library/ (exported, then anonymized — don't hand-edit).
 //   index.json  is read here at build time, so the summary renders without JS.
@@ -26,17 +29,16 @@ import {
 	KIND_LABELS,
 	RESOLUTION_LABELS,
 	SORT_LABELS,
-	WHERE_LABELS,
+	SEEN_LABELS,
 	assertAnonymized,
 	formatCount,
 	formatSize,
 	generatedAtIso,
 	libraryNames,
-	serverTotalGb,
 } from "../lib/library";
 
-const index = rawIndex as CatalogIndex;
-// Fail the build rather than publish real server names.
+// Fail the build rather than publish server names or ownership.
+const index: unknown = rawIndex;
 assertAnonymized(index);
 if (existsSync("public/data/plex")) {
 	throw new Error(
@@ -45,16 +47,13 @@ if (existsSync("public/data/plex")) {
 	);
 }
 const titlesUrl = index.files?.titles ?? "/data/library/titles.json";
-const mineId = index.servers.find((s) => s.mine)?.id ?? "mine";
-const hasMine = index.servers.some((s) => s.mine);
 const libraries = libraryNames(index);
 const updatedIso = generatedAtIso(index.generatedAt);
-const totalGb = index.servers.reduce((sum, s) => sum + (serverTotalGb(s) ?? 0), 0);
+const totalGb = index.totals.sizeGb ?? 0;
 
 // Passed to the client script: just where to fetch the data.
 const clientConfig = {
 	titlesUrl,
-	mineId,
 };
 
 const t = index.totals;
@@ -68,7 +67,7 @@ const totals = [
 ];
 
 const holidayHref = "?cat=holiday&kind=movie#browse";
-const notMineHref = "?where=not-mine&sort=added#browse";
+const unwatchedHref = "?kind=movie&seen=no&sort=rating#browse";
 
 const PAGE_TITLE = "Movie Library";
 const PAGE_DESCRIPTION = "Browse and search the family movie library.";
@@ -89,8 +88,8 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 		>
 			<h1 class="page-title">Movie Library</h1>
 			<p class="intro">
-				Movies, shows and music in one place. Search it, filter it, and see
-				what's out there that isn't in my collection yet.
+				Movies, shows and music in one place. Search it, filter it, and tick
+				off what you've watched.
 			</p>
 			<p class="updated">
 				Updated{" "}
@@ -131,15 +130,15 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 					</span>
 					<span class="pick-emoji" aria-hidden="true">⛄</span>
 				</a>
-				{hasMine && (
-					<a href={notMineHref} class="pick pick-theirs" data-preset>
-						<span class="pick-emoji" aria-hidden="true">🔍</span>
-						<span class="pick-text">
-							<strong>What they have that I don't</strong>
-							<span class="pick-sub"><span data-notmine-count>Titles</span> not in my collection, newest first</span>
+				<a href={unwatchedHref} class="pick pick-unwatched" data-preset>
+					<span class="pick-emoji" aria-hidden="true">🍿</span>
+					<span class="pick-text">
+						<strong>What haven't I watched?</strong>
+						<span class="pick-sub">
+							Best-rated movies you haven't marked yet · <span data-watched-count>0</span> watched
 						</span>
-					</a>
-				)}
+					</span>
+				</a>
 			</section>
 
 			<section id="browse" aria-labelledby="browse-heading" class="block">
@@ -197,10 +196,10 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 					</div>
 
 					<div class="field">
-						<label for="f-where">Where is it?</label>
-						<select id="f-where" name="where">
+						<label for="f-seen">Watched?</label>
+						<select id="f-seen" name="seen">
 							{
-								Object.entries(WHERE_LABELS).map(([value, label]) => (
+								Object.entries(SEEN_LABELS).map(([value, label]) => (
 									<option value={value}>{label}</option>
 								))
 							}
@@ -313,7 +312,6 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 
 			interface ClientConfig {
 				titlesUrl: string;
-				mineId: string;
 			}
 
 			const PAGE_SIZE = 50;
@@ -347,7 +345,28 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 
 			function start(config: ClientConfig) {
 				if (!form || !list || !moreBtn) return;
-				const mineId = config.mineId;
+				// --- watched marks: this browser only ------------------------------
+				const STORE_KEY = "movie-library:watched:v1";
+				const watched = new Set<string>();
+				try {
+					const saved: unknown = JSON.parse(localStorage.getItem(STORE_KEY) ?? "[]");
+					if (Array.isArray(saved)) for (const k of saved) if (typeof k === "string") watched.add(k);
+				} catch {
+					// Storage unavailable (private mode etc.): marks last for this visit only.
+				}
+				function saveWatched() {
+					try {
+						localStorage.setItem(STORE_KEY, JSON.stringify([...watched]));
+					} catch {
+						/* ignore */
+					}
+				}
+				function showWatchedCount() {
+					const n = document.querySelector<HTMLElement>("[data-watched-count]");
+					if (n) n.textContent = formatCount(watched.size);
+				}
+				showWatchedCount();
+
 
 				let all: PreparedTitle[] = [];
 				let results: PreparedTitle[] = [];
@@ -361,7 +380,7 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 				function readForm(): CatalogFilters {
 					const fd = new FormData(form!);
 					const params = new URLSearchParams();
-					for (const key of ["q", "kind", "cat", "library", "genre", "res", "where", "sort", "from", "to"]) {
+					for (const key of ["q", "kind", "cat", "library", "genre", "res", "seen", "sort", "from", "to"]) {
 						const v = fd.get(key);
 						if (typeof v === "string" && v.trim()) params.set(key, v.trim());
 					}
@@ -384,7 +403,7 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 					set("library", f.library);
 					set("genre", f.genre);
 					set("res", f.res);
-					set("where", f.where);
+					set("seen", f.seen);
 					set("sort", f.sort);
 					set("from", f.yearMin !== undefined ? String(f.yearMin) : "");
 					set("to", f.yearMax !== undefined ? String(f.yearMax) : "");
@@ -399,12 +418,24 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 				}
 
 				// --- rendering -----------------------------------------------------
-				function mineBadge(t: CatalogTitle): HTMLElement {
-					const has = t.servers.includes(mineId);
-					return el("span", {
-						class: `badge ${has ? "is-mine" : "not-mine"}`,
-						text: has ? "✓ In my collection" : "Not in mine yet",
+				function watchButton(p: PreparedTitle, li: HTMLLIElement): HTMLButtonElement {
+					const btn = el("button", { class: "watch-btn", attrs: { type: "button" } });
+					const paint = () => {
+						const on = watched.has(p.key);
+						btn.setAttribute("aria-pressed", String(on));
+						btn.setAttribute("aria-label", `${on ? "Watched" : "Mark as watched"}: ${p.t.title}`);
+						btn.textContent = on ? "✓ Watched" : "Mark watched";
+						li.classList.toggle("is-watched", on);
+					};
+					btn.addEventListener("click", () => {
+						if (watched.has(p.key)) watched.delete(p.key);
+						else watched.add(p.key);
+						saveWatched();
+						paint();
+						showWatchedCount();
 					});
+					paint();
+					return btn;
 				}
 
 				function ratingText(t: CatalogTitle): string {
@@ -423,11 +454,8 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 					const rating = ratingText(t);
 					if (rating) facts.push(rating);
 
-					// Mine first; the rest are just "another copy" (no server names).
-					const order = [...t.servers].sort((a, b) => Number(b === mineId) - Number(a === mineId));
-					const copies = order.map((id) => {
-						const c = t.on[id];
-						if (!c) return null;
+					const many = t.copies.length > 1;
+					const copies = t.copies.map((c, i) => {
 						const rows: [string, string][] = [["Library", c.library]];
 						if (c.resolution) rows.push(["Resolution", resolutionLabel(c.resolution)]);
 						if (c.sizeGb !== undefined) rows.push(["Size", formatSize(c.sizeGb)]);
@@ -446,7 +474,7 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 								})))
 							: null;
 						return el("div", { class: "copy" }, [
-							el("p", { class: "copy-label", text: id === mineId ? "My copy" : "Another copy" }),
+							many ? el("p", { class: "copy-label", text: `Copy ${i + 1}` }) : null,
 							dl,
 							albums,
 						]);
@@ -477,17 +505,18 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 								attrs: { "aria-label": `Rating ${p.score.toFixed(1)} out of 10` },
 							})
 							: null,
-						el("span", { class: "r-badges" }, [
-							mineBadge(t),
-							isHoliday(t) ? el("span", { class: "badge holiday", text: "🎄 Holiday" }) : null,
-						]),
+						isHoliday(t)
+							? el("span", { class: "r-badges" }, [el("span", { class: "badge holiday", text: "🎄 Holiday" })])
+							: null,
 					]);
 					const details = el("details", {}, [summary]);
 					// Build the expanded part only when first opened (keeps the DOM small).
 					details.addEventListener("toggle", () => {
 						if (details.open && details.childElementCount === 1) details.appendChild(detailsFor(t));
 					});
-					return el("li", { class: "r-item" }, [details]);
+					const li = el("li", { class: "r-item" }, [details]);
+					li.appendChild(watchButton(p, li));
+					return li;
 				}
 
 				function renderMore() {
@@ -502,7 +531,7 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 				}
 
 				function apply(f: CatalogFilters) {
-					results = sortTitles(filterTitles(all, f, mineId), f.sort);
+					results = sortTitles(filterTitles(all, f, watched), f.sort);
 					shown = 0;
 					list!.replaceChildren();
 					if (!results.length) {
@@ -605,11 +634,8 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 
 						// Counts on the quick-pick buttons.
 						const holidayN = all.filter((p) => p.t.kind === "movie" && isHoliday(p.t)).length;
-						const notMineN = all.filter((p) => !p.t.servers.includes(mineId)).length;
 						const hc = document.querySelector<HTMLElement>("[data-holiday-count]");
 						if (hc) hc.textContent = `${formatCount(holidayN)} festive films`;
-						const nc = document.querySelector<HTMLElement>("[data-notmine-count]");
-						if (nc) nc.textContent = formatCount(notMineN);
 
 						apply(readForm());
 					})
@@ -746,16 +772,16 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 	.pick-holiday .pick-sub {
 		color: #f3e9c6;
 	}
-	.pick-theirs {
+	.pick-unwatched {
 		background: white;
 		color: var(--accent-dark);
 		border: 2px solid var(--accent);
 		box-shadow: 0 2px 10px rgba(var(--gray), 18%);
 	}
-	.pick-theirs:hover {
+	.pick-unwatched:hover {
 		color: var(--accent-dark);
 	}
-	.pick-theirs .pick-sub {
+	.pick-unwatched .pick-sub {
 		color: rgb(var(--gray-dark));
 	}
 
@@ -942,10 +968,49 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 		padding: 0;
 	}
 	.results :global(.r-item) {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.5rem;
 		margin-bottom: 0.6rem;
 		background: white;
 		border-radius: 14px;
 		box-shadow: 0 0 0 1px rgb(var(--gray-light));
+	}
+	.results :global(.r-item > details) {
+		flex: 1;
+		min-width: 0;
+	}
+	.results :global(.watch-btn) {
+		flex: none;
+		margin: 0.7rem 0.75rem 0 0;
+		padding: 0.25em 0.8em;
+		border-radius: 999px;
+		border: 2px solid rgb(var(--gray-light));
+		background: rgb(var(--cream));
+		color: rgb(var(--gray-dark));
+		font: inherit;
+		font-size: 0.8rem;
+		font-weight: 700;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+	.results :global(.watch-btn:hover) {
+		border-color: var(--accent);
+		color: var(--accent-dark);
+	}
+	.results :global(.watch-btn:focus-visible) {
+		outline: 3px solid var(--accent);
+		outline-offset: 2px;
+	}
+	.results :global(.watch-btn[aria-pressed="true"]) {
+		background: #1e5631;
+		border-color: #1e5631;
+		color: white;
+	}
+	.results :global(.r-item.is-watched) {
+		box-shadow:
+			0 0 0 1px rgb(var(--gray-light)),
+			inset 4px 0 0 #1e5631;
 	}
 	.results :global(summary) {
 		display: grid;
@@ -1008,13 +1073,6 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 		font-size: 0.8rem;
 		font-weight: 700;
 		line-height: 1.6;
-	}
-	.results :global(.badge.is-mine) {
-		background: var(--accent-dark);
-	}
-	.results :global(.badge.not-mine) {
-		background: rgb(var(--gray-light));
-		color: rgb(var(--gray-dark));
 	}
 	.results :global(.badge.holiday) {
 		background: #1e5631;
