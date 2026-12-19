@@ -5,9 +5,9 @@
 //   index.json   small summary, read at build time by src/pages/library.astro
 //   titles.json  every title across every server, fetched in the browser
 //
-// The page never shows a server's real name or id: servers are shown as
-// "Mine", "Friend A", "Friend B"… (see aliasServers below), and titles are
-// re-keyed to those aliases in the browser before anything is rendered.
+// The page never says which server has a title — only "in my collection" or
+// not. Titles are re-keyed to neutral ids (see aliasServers below) in the
+// browser before anything is rendered, and those ids are never displayed.
 //
 // Optional fields are OMITTED (not null) when empty, so every optional key
 // below is `?:` and the helpers degrade gracefully when one is missing.
@@ -192,17 +192,137 @@ export function resolutionLabel(res: string | undefined): string {
 }
 
 // ---------------------------------------------------------------------------
+// Categories ("what kind of movie?") — the quick-pick buttons on the page.
+// Most group the data's genres; "Holiday" and "Stand-up" use their own rules
+// because the data has no such genre. Edit the lists below to tune them.
+// ---------------------------------------------------------------------------
+
+export type CategoryId =
+	| "holiday"
+	| "family"
+	| "animated"
+	| "comedy"
+	| "action"
+	| "scary"
+	| "scifi"
+	| "romance"
+	| "drama"
+	| "documentary"
+	| "standup"
+	| "musical";
+
+export interface Category {
+	id: CategoryId;
+	label: string;
+	emoji: string;
+}
+
+export const CATEGORIES: readonly Category[] = [
+	{ id: "holiday", label: "Holiday", emoji: "🎄" },
+	{ id: "family", label: "Family & kids", emoji: "🧸" },
+	{ id: "animated", label: "Animated", emoji: "🎨" },
+	{ id: "comedy", label: "Comedy", emoji: "😂" },
+	{ id: "action", label: "Action & adventure", emoji: "💥" },
+	{ id: "scary", label: "Horror & thrillers", emoji: "👻" },
+	{ id: "scifi", label: "Sci-fi & fantasy", emoji: "🚀" },
+	{ id: "romance", label: "Romance", emoji: "💕" },
+	{ id: "drama", label: "Drama", emoji: "🎭" },
+	{ id: "documentary", label: "Documentary", emoji: "🎥" },
+	{ id: "standup", label: "Stand-up", emoji: "🎤" },
+	{ id: "musical", label: "Musicals", emoji: "🎶" },
+];
+
+const CATEGORY_IDS: readonly string[] = CATEGORIES.map((c) => c.id);
+
+const CATEGORY_GENRES: Partial<Record<CategoryId, readonly string[]>> = {
+	animated: ["Animation", "Anime"],
+	comedy: ["Comedy"],
+	action: ["Action", "Adventure", "War", "Western"],
+	scary: ["Horror", "Thriller", "Mystery"],
+	scifi: ["Science Fiction", "Fantasy"],
+	romance: ["Romance"],
+	drama: ["Drama", "Biography", "History"],
+	documentary: ["Documentary"],
+	musical: ["Musical"],
+};
+
+/** Family & kids: a family/kids genre or a kid-friendly rating, never R / TV-MA. */
+const FAMILY_GENRES = ["Family", "Children", "Kids"];
+const FAMILY_RATINGS = ["G", "TV-Y", "TV-Y7", "TV-G"];
+const ADULT_RATINGS = ["R", "NC-17", "TV-MA", "18+"];
+
+/** Title words that mean "holiday" (matched as whole words, accent-free). */
+const HOLIDAY_WORDS =
+	/\b(christmas|xmas|holiday|holidays|grinch|elf|noel|mistletoe|reindeer|nutcracker|scrooge|scrooged|krampus|jingle|sleigh|north pole|yule|hanukkah|kwanzaa|rudolph|frosty|snowman|new year'?s eve|thanksgiving|polar express)\b|\bsanta\b(?! clarita)/;
+
+/** Well-known holiday movies whose titles don't say so (accent-free, lowercase). */
+const HOLIDAY_TITLES = new Set([
+	"home alone",
+	"home alone 2: lost in new york",
+	"home alone 3",
+	"die hard",
+	"die hard 2",
+	"gremlins",
+	"love actually",
+	"it's a wonderful life",
+	"miracle on 34th street",
+	"klaus",
+	"jack frost",
+	"fred claus",
+	"four christmases",
+	"the family stone",
+	"trading places",
+	"violent night",
+	"red one",
+	"spirited",
+	"the holdovers",
+	"tokyo godfathers",
+	"planes, trains and automobiles",
+	"edward scissorhands",
+	"while you were sleeping",
+	"the polar express",
+	"arthur christmas",
+	"the santa clause",
+	"the santa clause 2",
+	"the santa clause 3: the escape clause",
+]);
+
+export function isHoliday(t: CatalogTitle): boolean {
+	if (t.kind === "artist") return false;
+	const n = normalizeText(t.title);
+	return HOLIDAY_WORDS.test(n) || HOLIDAY_TITLES.has(n);
+}
+
+export function matchesCategory(t: CatalogTitle, id: CategoryId): boolean {
+	if (id === "holiday") return isHoliday(t);
+	if (t.kind === "artist") return false;
+	const genres = t.genres ?? [];
+	if (id === "family") {
+		if (t.contentRating && ADULT_RATINGS.includes(t.contentRating)) return false;
+		return (
+			genres.some((g) => FAMILY_GENRES.includes(g)) ||
+			(t.contentRating !== undefined && FAMILY_RATINGS.includes(t.contentRating))
+		);
+	}
+	if (id === "standup") {
+		return t.servers.some((s) => /stand.?up/i.test(t.on[s]?.library ?? ""));
+	}
+	const wanted = CATEGORY_GENRES[id] ?? [];
+	return genres.some((g) => wanted.includes(g));
+}
+
+// ---------------------------------------------------------------------------
 // Filter state (also the URL query string)
 // ---------------------------------------------------------------------------
 
-export type WhereFilter = "any" | "only-mine" | "not-mine" | "everywhere";
-export type SortKey = "title" | "year" | "rating" | "added" | "servers";
+export type WhereFilter = "any" | "mine" | "only-mine" | "not-mine";
+export type SortKey = "title" | "year" | "rating" | "added";
 
 export const WHERE_LABELS: Record<WhereFilter, string> = {
-	any: "Any",
-	"only-mine": "Only in mine",
-	"not-mine": "Not in mine",
-	everywhere: "In every collection",
+	any: "Anywhere",
+	mine: "In my collection",
+	"only-mine": "Only in my collection",
+	"not-mine": "Not in my collection",
 };
 
 export const SORT_LABELS: Record<SortKey, string> = {
@@ -210,14 +330,13 @@ export const SORT_LABELS: Record<SortKey, string> = {
 	year: "Year (newest first)",
 	rating: "Rating (highest first)",
 	added: "Recently added",
-	servers: "Number of collections",
 };
 
 export interface CatalogFilters {
 	q: string;
 	kind: CatalogKind | "";
-	/** Server ids; empty means all servers. */
-	servers: string[];
+	/** A CATEGORIES id ("holiday", "family"…), or "" for all. */
+	cat: CategoryId | "";
 	library: string;
 	genre: string;
 	yearMin?: number;
@@ -230,7 +349,7 @@ export interface CatalogFilters {
 export const DEFAULT_FILTERS: CatalogFilters = {
 	q: "",
 	kind: "",
-	servers: [],
+	cat: "",
 	library: "",
 	genre: "",
 	res: "",
@@ -240,8 +359,8 @@ export const DEFAULT_FILTERS: CatalogFilters = {
 
 const KINDS: readonly string[] = ["movie", "show", "artist"];
 const BUCKETS: readonly string[] = ["4k", "1080", "720", "sd"];
-const WHERES: readonly string[] = ["any", "only-mine", "not-mine", "everywhere"];
-const SORTS: readonly string[] = ["title", "year", "rating", "added", "servers"];
+const WHERES: readonly string[] = ["any", "mine", "only-mine", "not-mine"];
+const SORTS: readonly string[] = ["title", "year", "rating", "added"];
 
 function parseYear(v: string | null): number | undefined {
 	if (!v) return undefined;
@@ -250,21 +369,16 @@ function parseYear(v: string | null): number | undefined {
 }
 
 /** Reads filters from a query string. Unknown or bad values fall back to defaults. */
-export function filtersFromParams(
-	params: URLSearchParams,
-	knownServerIds: readonly string[],
-): CatalogFilters {
+export function filtersFromParams(params: URLSearchParams): CatalogFilters {
 	const kind = params.get("kind") ?? "";
 	const res = params.get("res") ?? "";
 	const where = params.get("where") ?? "";
 	const sort = params.get("sort") ?? "";
-	const servers = (params.get("servers") ?? "")
-		.split(",")
-		.filter((id) => knownServerIds.includes(id));
+	const cat = params.get("cat") ?? "";
 	return {
 		q: params.get("q") ?? "",
 		kind: KINDS.includes(kind) ? (kind as CatalogKind) : "",
-		servers: [...new Set(servers)],
+		cat: CATEGORY_IDS.includes(cat) ? (cat as CategoryId) : "",
 		library: params.get("library") ?? "",
 		genre: params.get("genre") ?? "",
 		yearMin: parseYear(params.get("from")),
@@ -280,7 +394,7 @@ export function filtersToParams(f: CatalogFilters): URLSearchParams {
 	const p = new URLSearchParams();
 	if (f.q.trim()) p.set("q", f.q.trim());
 	if (f.kind) p.set("kind", f.kind);
-	if (f.servers.length) p.set("servers", f.servers.join(","));
+	if (f.cat) p.set("cat", f.cat);
 	if (f.library) p.set("library", f.library);
 	if (f.genre) p.set("genre", f.genre);
 	if (f.yearMin !== undefined) p.set("from", String(f.yearMin));
@@ -322,29 +436,17 @@ export function prepareTitles(titles: readonly CatalogTitle[]): PreparedTitle[] 
 	});
 }
 
-/** The copies a filter should look at: those on the selected servers (or all). */
-function relevantCopies(t: CatalogTitle, servers: readonly string[]): CatalogCopy[] {
-	const ids = servers.length
-		? t.servers.filter((id) => servers.includes(id))
-		: t.servers;
-	const out: CatalogCopy[] = [];
-	for (const id of ids) {
-		const copy = t.on[id];
-		if (copy) out.push(copy);
-	}
-	return out;
-}
-
 /**
  * Filter semantics:
- * - servers: the title is on at least one of the ticked servers.
- * - library / resolution: at least one copy on those servers matches.
- * - where: judged against ALL servers (mineId = Michael's server id).
+ * - library / resolution: at least one copy matches.
+ * - where: "mine" = in my collection; "only-mine" = in mine and nowhere else;
+ *   "not-mine" = somewhere else but not in mine.
+ * - cat: see CATEGORIES.
  */
 export function matchesFilters(
 	p: PreparedTitle,
 	f: CatalogFilters,
-	ctx: { mineId: string | undefined; serverCount: number; query: string },
+	ctx: { mineId: string | undefined; query: string },
 ): boolean {
 	const t = p.t;
 	if (f.kind && t.kind !== f.kind) return false;
@@ -354,21 +456,22 @@ export function matchesFilters(
 		return false;
 	if (f.yearMax !== undefined && (t.year === undefined || t.year > f.yearMax))
 		return false;
+	if (f.cat && !matchesCategory(t, f.cat)) return false;
 
 	const onMine = ctx.mineId !== undefined && t.servers.includes(ctx.mineId);
 	switch (f.where) {
+		case "mine":
+			if (!onMine) return false;
+			break;
 		case "only-mine":
 			if (!onMine || t.servers.length !== 1) return false;
 			break;
 		case "not-mine":
 			if (onMine) return false;
 			break;
-		case "everywhere":
-			if (t.servers.length < ctx.serverCount) return false;
-			break;
 	}
 
-	const copies = relevantCopies(t, f.servers);
+	const copies = t.servers.map((id) => t.on[id]).filter((c) => c !== undefined);
 	if (!copies.length) return false;
 	if (f.library && !copies.some((c) => c.library === f.library)) return false;
 	if (f.res && !copies.some((c) => resolutionBucket(c.resolution) === f.res))
@@ -380,9 +483,8 @@ export function filterTitles(
 	all: readonly PreparedTitle[],
 	f: CatalogFilters,
 	mineId: string | undefined,
-	serverCount: number,
 ): PreparedTitle[] {
-	const ctx = { mineId, serverCount, query: normalizeText(f.q) };
+	const ctx = { mineId, query: normalizeText(f.q) };
 	return all.filter((p) => matchesFilters(p, f, ctx));
 }
 
@@ -408,8 +510,6 @@ export function sortTitles(
 		added: (a, b) =>
 			(b.latestAdded > a.latestAdded ? 1 : b.latestAdded < a.latestAdded ? -1 : 0) ||
 			byTitle(a, b),
-		servers: (a, b) =>
-			b.t.servers.length - a.t.servers.length || byTitle(a, b),
 	};
 	return [...list].sort(cmp[sort]);
 }

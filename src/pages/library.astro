@@ -1,12 +1,12 @@
 ---
 // Movie Library — /library
-// Browse and search the family's movie library and friends' collections.
+// Browse and search the family movie library.
 //
-// Naming: the page never shows the media software's name or any server's real
-// name or id. Servers appear as "Mine", "Friend A", "Friend B"… via
-// aliasServers() in src/lib/library.ts, and the browser re-keys titles.json to
-// those aliases before rendering. (The raw JSON files under /data/ still carry
-// the real ids; the page just doesn't repeat them.)
+// Naming: the page never names the media software or says which server has
+// what. It only distinguishes "in my collection" from "not in mine". The
+// browser re-keys titles.json to neutral ids (aliasServers() in
+// src/lib/library.ts) before rendering. (The raw JSON files under /data/ still
+// carry the real ids; the page just doesn't repeat them.)
 //
 // Data: public/data/plex/ (generated outside this repo — don't hand-edit).
 //   index.json  is read here at build time, so the summary renders without JS.
@@ -22,9 +22,9 @@ import Footer from "../components/Footer.astro";
 import rawIndex from "../../public/data/plex/index.json";
 import {
 	type CatalogIndex,
+	CATEGORIES,
 	KIND_LABELS,
 	RESOLUTION_LABELS,
-	aliasServers,
 	SORT_LABELS,
 	WHERE_LABELS,
 	formatCount,
@@ -36,21 +36,16 @@ import {
 
 const index = rawIndex as CatalogIndex;
 const titlesUrl = index.files?.titles ?? "/data/plex/titles.json";
-const aliases = aliasServers(index);
-const hasMine = aliases.some((a) => a.mine);
-const friends = aliases.filter((a) => !a.mine);
+const hasMine = index.servers.some((s) => s.mine);
 const libraries = libraryNames(index);
 const updatedIso = generatedAtIso(index.generatedAt);
+const totalGb = index.servers.reduce((sum, s) => sum + (serverTotalGb(s) ?? 0), 0);
 
-// Passed to the client script. Only aliases and labels, never real ids/names;
-// the client fetches index.json itself to map real ids to these aliases.
+// Passed to the client script: just where to fetch the data.
 const clientConfig = {
 	titlesUrl,
 	indexUrl: "/data/plex/index.json",
-	servers: aliases.map(({ id, label, mine, color }) => ({ id, label, mine, color })),
 };
-// Server cards, in index.json order, paired with their alias.
-const serverCards = index.servers.map((s, i) => ({ server: s, alias: aliases[i]! }));
 
 const t = index.totals;
 const totals = [
@@ -60,14 +55,10 @@ const totals = [
 	{ label: "Artists", value: t.byKind.artist },
 	{ label: "Episodes", value: t.episodes },
 	{ label: "Tracks", value: t.tracks },
-	{ label: "In every collection", value: t.onAllServers },
 ];
 
-const presetHref = (serverId?: string) => {
-	const p = new URLSearchParams({ where: "not-mine", sort: "added" });
-	if (serverId) p.set("servers", serverId);
-	return `?${p.toString()}#browse`;
-};
+const holidayHref = "?cat=holiday&kind=movie#browse";
+const notMineHref = "?where=not-mine&sort=added#browse";
 
 const PAGE_TITLE = "Movie Library";
 const PAGE_DESCRIPTION = "Browse and search the family movie library.";
@@ -88,8 +79,8 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 		>
 			<h1 class="page-title">Movie Library</h1>
 			<p class="intro">
-				Our movies, shows and music — plus what friends have — in one place.
-				Search it, filter it, and see what a friend has that we don't yet.
+				Movies, shows and music in one place. Search it, filter it, and see
+				what's out there that isn't in my collection yet.
 			</p>
 			<p class="updated">
 				Updated{" "}
@@ -111,81 +102,35 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 							</div>
 						))
 					}
+					{totalGb > 0 && (
+						<div class="total">
+							<dt>Total size</dt>
+							<dd>{formatSize(totalGb)}</dd>
+						</div>
+					)}
 				</dl>
 			</section>
 
-			<section aria-labelledby="servers-heading" class="block">
-				<h2 id="servers-heading" class="section-heading">Collections</h2>
-				<div class="server-cards">
-					{
-						serverCards.map(({ server: s, alias }) => {
-							const total = serverTotalGb(s);
-							return (
-								<article class:list={["server-card", { mine: alias.mine }]}>
-									<header class="server-card-head">
-										<h3>
-											<span
-												class={`dot c${alias.color}`}
-												aria-hidden="true"
-											/>
-											{alias.mine ? "My collection" : alias.label}
-										</h3>
-										{alias.mine && <span class="mine-badge">Mine</span>}
-									</header>
-									<ul class="libs">
-										{s.libraries.map((l) => (
-											<li>
-												<span class="lib-name">{l.name}</span>
-												<span class="lib-stats">
-													{formatCount(l.titles)}{" "}
-													{l.type === "artist" ? "artists" : "titles"}
-													{l.episodes ? ` · ${formatCount(l.episodes)} episodes` : ""}
-													{l.tracks ? ` · ${formatCount(l.tracks)} tracks` : ""}
-													{l.sizeGb !== undefined ? ` · ${formatSize(l.sizeGb)}` : ""}
-												</span>
-											</li>
-										))}
-									</ul>
-									{total !== undefined && (
-										<p class="server-total">{formatSize(total)} in all</p>
-									)}
-								</article>
-							);
-						})
-					}
-				</div>
+			<section aria-labelledby="picks-heading" class="block picks">
+				<h2 id="picks-heading" class="sr-only">Quick picks</h2>
+				<a href={holidayHref} class="pick pick-holiday" data-preset>
+					<span class="pick-emoji" aria-hidden="true">🎄</span>
+					<span class="pick-text">
+						<strong>Holiday movies</strong>
+						<span class="pick-sub">Cozy up with <span data-holiday-count>all the festive ones</span></span>
+					</span>
+					<span class="pick-emoji" aria-hidden="true">⛄</span>
+				</a>
+				{hasMine && (
+					<a href={notMineHref} class="pick pick-theirs" data-preset>
+						<span class="pick-emoji" aria-hidden="true">🔍</span>
+						<span class="pick-text">
+							<strong>What they have that I don't</strong>
+							<span class="pick-sub"><span data-notmine-count>Titles</span> not in my collection, newest first</span>
+						</span>
+					</a>
+				)}
 			</section>
-
-			{
-				hasMine && friends.length > 0 && (
-					<section aria-labelledby="theirs-heading" class="block theirs">
-						<h2 id="theirs-heading" class="section-heading">
-							What they have that I don't
-						</h2>
-						<p>
-							Titles in a friend's collection that aren't in mine, newest
-							first. Pick a friend:
-						</p>
-						<ul class="preset-links">
-							<li>
-								<a href={presetHref()} data-preset="">
-									All friends
-									<span class="preset-count" data-preset-count="" />
-								</a>
-							</li>
-							{friends.map((s) => (
-								<li>
-									<a href={presetHref(s.id)} data-preset={s.id}>
-										<span class={`dot c${s.color}`} aria-hidden="true" />
-										{s.label}
-										<span class="preset-count" data-preset-count={s.id} />
-									</a>
-								</li>
-							))}
-						</ul>
-					</section>
-				)
-			}
 
 			<section id="browse" aria-labelledby="browse-heading" class="block">
 				<h2 id="browse-heading" class="section-heading">Browse</h2>
@@ -198,6 +143,26 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 				</noscript>
 
 				<form id="library-filters" class="filters" role="search" aria-label="Filter titles">
+					<fieldset class="field cats">
+						<legend>What kind of movie?</legend>
+						<div class="chips">
+							<label class="chip">
+								<input type="radio" name="cat" value="" checked />
+								<span>✨ All</span>
+							</label>
+							{
+								CATEGORIES.map((c) => (
+									<label class:list={["chip", { "chip-holiday": c.id === "holiday" }]}>
+										<input type="radio" name="cat" value={c.id} />
+										<span>
+											<span aria-hidden="true">{c.emoji}</span> {c.label}
+										</span>
+									</label>
+								))
+							}
+						</div>
+					</fieldset>
+
 					<div class="field field-search">
 						<label for="f-q">Search titles</label>
 						<input
@@ -295,19 +260,6 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 						</select>
 					</div>
 
-					<fieldset class="field servers">
-						<legend>Collections <span class="hint">(none ticked = all)</span></legend>
-						{
-							aliases.map((s) => (
-								<label class="check">
-									<input type="checkbox" name="servers" value={s.id} />
-									<span class={`dot c${s.color}`} aria-hidden="true" />
-									{s.label}
-								</label>
-							))
-						}
-					</fieldset>
-
 					<div class="actions">
 						<button type="reset" class="btn btn-quiet">Clear filters</button>
 						<button type="button" class="btn btn-quiet" id="copy-link">
@@ -339,6 +291,7 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 				DEFAULT_FILTERS,
 				KIND_SINGULAR,
 				aliasServers,
+				isHoliday,
 				aliasTitles,
 				filterTitles,
 				filtersFromParams,
@@ -351,16 +304,9 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 				sortTitles,
 			} from "../lib/library";
 
-			interface ClientServer {
-				id: string;
-				label: string;
-				mine: boolean;
-				color: number;
-			}
 			interface ClientConfig {
 				titlesUrl: string;
 				indexUrl: string;
-				servers: ClientServer[];
 			}
 
 			const PAGE_SIZE = 50;
@@ -394,10 +340,8 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 
 			function start(config: ClientConfig) {
 				if (!form || !list || !moreBtn) return;
-				const servers = config.servers;
-				const byId = new Map(servers.map((s) => [s.id, s]));
-				const serverIds = servers.map((s) => s.id);
-				const mineId = servers.find((s) => s.mine)?.id;
+				// aliasServers() always gives my server the id "mine".
+				const mineId = "mine";
 
 				let all: PreparedTitle[] = [];
 				let results: PreparedTitle[] = [];
@@ -411,13 +355,11 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 				function readForm(): CatalogFilters {
 					const fd = new FormData(form!);
 					const params = new URLSearchParams();
-					for (const key of ["q", "kind", "library", "genre", "res", "where", "sort", "from", "to"]) {
+					for (const key of ["q", "kind", "cat", "library", "genre", "res", "where", "sort", "from", "to"]) {
 						const v = fd.get(key);
 						if (typeof v === "string" && v.trim()) params.set(key, v.trim());
 					}
-					const ticked = fd.getAll("servers").filter((v): v is string => typeof v === "string");
-					if (ticked.length) params.set("servers", ticked.join(","));
-					return filtersFromParams(params, serverIds);
+					return filtersFromParams(params);
 				}
 
 				function writeForm(f: CatalogFilters) {
@@ -440,8 +382,8 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 					set("sort", f.sort);
 					set("from", f.yearMin !== undefined ? String(f.yearMin) : "");
 					set("to", f.yearMax !== undefined ? String(f.yearMax) : "");
-					form!.querySelectorAll<HTMLInputElement>('input[name="servers"]').forEach((cb) => {
-						cb.checked = f.servers.includes(cb.value);
+					form!.querySelectorAll<HTMLInputElement>('input[name="cat"]').forEach((r) => {
+						r.checked = r.value === f.cat;
 					});
 				}
 
@@ -451,10 +393,12 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 				}
 
 				// --- rendering -----------------------------------------------------
-				function serverBadge(id: string, small = false): HTMLElement {
-					const s = byId.get(id);
-					const cls = `badge c${s?.color ?? 0}${s?.mine ? " is-mine" : ""}${small ? " small" : ""}`;
-					return el("span", { class: cls, text: s?.label ?? id });
+				function mineBadge(t: CatalogTitle): HTMLElement {
+					const has = t.servers.includes(mineId);
+					return el("span", {
+						class: `badge ${has ? "is-mine" : "not-mine"}`,
+						text: has ? "✓ In my collection" : "Not in mine yet",
+					});
 				}
 
 				function ratingText(t: CatalogTitle): string {
@@ -473,7 +417,9 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 					const rating = ratingText(t);
 					if (rating) facts.push(rating);
 
-					const copies = t.servers.map((id) => {
+					// Mine first; the rest are just "another copy" (no server names).
+					const order = [...t.servers].sort((a, b) => Number(b === mineId) - Number(a === mineId));
+					const copies = order.map((id) => {
 						const c = t.on[id];
 						if (!c) return null;
 						const rows: [string, string][] = [["Library", c.library]];
@@ -493,7 +439,11 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 									text: `${a.title}${a.year && !a.title.includes(String(a.year)) ? ` (${a.year})` : ""} · ${a.tracks} tracks`,
 								})))
 							: null;
-						return el("div", { class: "copy" }, [serverBadge(id), dl, albums]);
+						return el("div", { class: "copy" }, [
+							el("p", { class: "copy-label", text: id === mineId ? "My copy" : "Another copy" }),
+							dl,
+							albums,
+						]);
 					});
 
 					return el("div", { class: "detail" }, [
@@ -521,7 +471,10 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 								attrs: { "aria-label": `Rating ${p.score.toFixed(1)} out of 10` },
 							})
 							: null,
-						el("span", { class: "r-badges" }, t.servers.map((id) => serverBadge(id, true))),
+						el("span", { class: "r-badges" }, [
+							mineBadge(t),
+							isHoliday(t) ? el("span", { class: "badge holiday", text: "🎄 Holiday" }) : null,
+						]),
 					]);
 					const details = el("details", {}, [summary]);
 					// Build the expanded part only when first opened (keeps the DOM small).
@@ -543,7 +496,7 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 				}
 
 				function apply(f: CatalogFilters) {
-					results = sortTitles(filterTitles(all, f, mineId, servers.length), f.sort);
+					results = sortTitles(filterTitles(all, f, mineId), f.sort);
 					shown = 0;
 					list!.replaceChildren();
 					if (!results.length) {
@@ -604,7 +557,7 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 				document.querySelectorAll<HTMLAnchorElement>("a[data-preset]").forEach((a) => {
 					a.addEventListener("click", (e) => {
 						e.preventDefault();
-						const f = filtersFromParams(new URL(a.href).searchParams, serverIds);
+						const f = filtersFromParams(new URL(a.href).searchParams);
 						writeForm(f);
 						history.pushState(null, "", `${location.pathname}?${filtersToParams(f)}#browse`);
 						if (all.length) apply(f);
@@ -613,13 +566,13 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 				});
 
 				window.addEventListener("popstate", () => {
-					const f = filtersFromParams(new URLSearchParams(location.search), serverIds);
+					const f = filtersFromParams(new URLSearchParams(location.search));
 					writeForm(f);
 					if (all.length) apply(f);
 				});
 
 				// --- initial state from the URL, then load the data -------------------
-				writeForm(filtersFromParams(new URLSearchParams(location.search), serverIds));
+				writeForm(filtersFromParams(new URLSearchParams(location.search)));
 
 				const genreSelect = field<HTMLSelectElement>("genre");
 				if (genreSelect) genreSelect.disabled = true;
@@ -633,7 +586,7 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 					.then(([index, raw]) => {
 						if (!index || !Array.isArray(index.servers) || !raw || !Array.isArray(raw.titles))
 							throw new Error("Unexpected data");
-						// Re-key to the neutral aliases ("mine", "friend-a"…) before use.
+						// Re-key to neutral ids ("mine", "friend-a"…) before use; never shown.
 						const data = { titles: aliasTitles(raw.titles, aliasServers(index)) };
 						all = prepareTitles(data.titles);
 
@@ -648,13 +601,13 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 							genreSelect.disabled = false;
 						}
 
-						// Counts on the "What they have that I don't" links.
-						const notMine = all.filter((p) => !mineId || !p.t.servers.includes(mineId));
-						document.querySelectorAll<HTMLElement>("[data-preset-count]").forEach((span) => {
-							const id = span.dataset.presetCount;
-							const n = id ? notMine.filter((p) => p.t.servers.includes(id)).length : notMine.length;
-							span.textContent = formatCount(n);
-						});
+						// Counts on the quick-pick buttons.
+						const holidayN = all.filter((p) => p.t.kind === "movie" && isHoliday(p.t)).length;
+						const notMineN = all.filter((p) => !p.t.servers.includes(mineId)).length;
+						const hc = document.querySelector<HTMLElement>("[data-holiday-count]");
+						if (hc) hc.textContent = `${formatCount(holidayN)} festive films`;
+						const nc = document.querySelector<HTMLElement>("[data-notmine-count]");
+						if (nc) nc.textContent = formatCount(notMineN);
 
 						apply(readForm());
 					})
@@ -730,134 +683,131 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 		color: rgb(var(--black));
 	}
 
-	/* Server cards */
-	.server-cards {
+	/* Quick picks */
+	.picks {
 		display: grid;
 		grid-template-columns: 1fr;
-		gap: 1.25rem;
+		gap: 1rem;
 	}
-	.server-card {
-		padding: 1.1rem 1.25rem;
-		background: white;
-		border-radius: 16px;
-		box-shadow: 0 2px 10px rgba(var(--gray), 18%);
-		border-top: 5px solid rgb(var(--gray-light));
-	}
-	.server-card.mine {
-		border-top-color: var(--accent);
-	}
-	.server-card-head {
+	.pick {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
-		margin-bottom: 0.5rem;
+		gap: 0.9rem;
+		padding: 1rem 1.25rem;
+		border-radius: 20px;
+		text-decoration: none;
+		transition:
+			transform 0.15s ease,
+			box-shadow 0.15s ease;
 	}
-	.server-card h3 {
+	.pick:hover {
+		transform: translateY(-2px);
+	}
+	.pick:focus-visible {
+		outline: 3px solid var(--accent);
+		outline-offset: 3px;
+	}
+	.pick-emoji {
+		font-size: 2rem;
+		line-height: 1;
+	}
+	.pick-text {
 		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		margin: 0;
-		font-size: 1.25rem;
+		flex-direction: column;
+		flex: 1;
+		line-height: 1.3;
 	}
-	.libs {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		font-size: 0.95rem;
+	.pick-text strong {
+		font-size: 1.2rem;
 	}
-	.libs li {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
-		gap: 0 0.75rem;
-		padding: 0.35rem 0;
-		border-top: 1px solid rgb(var(--gray-light));
-	}
-	.lib-name {
-		font-weight: 700;
-	}
-	.lib-stats {
-		color: rgb(var(--gray-dark));
-	}
-	.server-total {
-		margin: 0.5rem 0 0;
+	.pick-sub {
 		font-size: 0.9rem;
-		color: rgb(var(--gray));
 	}
-	.mine-badge {
-		padding: 0.1em 0.7em;
-		border-radius: 999px;
-		background: var(--accent-dark);
-		color: white;
-		font-size: 0.8rem;
-		font-weight: 700;
+	/* Festive: deep green with a red ribbon edge and a dusting of snow. */
+	.pick-holiday {
+		position: relative;
+		overflow: hidden;
+		color: #fff;
+		background:
+			radial-gradient(circle at 12% 30%, rgba(255, 255, 255, 0.35) 0 2px, transparent 3px),
+			radial-gradient(circle at 38% 75%, rgba(255, 255, 255, 0.3) 0 2px, transparent 3px),
+			radial-gradient(circle at 63% 22%, rgba(255, 255, 255, 0.35) 0 1.5px, transparent 2.5px),
+			radial-gradient(circle at 85% 68%, rgba(255, 255, 255, 0.3) 0 2px, transparent 3px),
+			linear-gradient(135deg, #1e5631, #14432a);
+		border-left: 8px solid #b3261e;
+		box-shadow: 0 6px 18px rgba(20, 67, 42, 0.35);
 	}
-	.mine-badge.small {
-		font-size: 0.7rem;
-		margin-left: 0.25rem;
+	.pick-holiday:hover {
+		color: #fff;
+		box-shadow: 0 10px 24px rgba(20, 67, 42, 0.45);
 	}
-
-	/* Per-server colors: dots and badges. All pass 4.5:1 with white text. */
-	.dot {
-		display: inline-block;
-		flex: none;
-		width: 0.7em;
-		height: 0.7em;
-		border-radius: 50%;
+	.pick-holiday .pick-sub {
+		color: #f3e9c6;
 	}
-	.c0,
-	.results :global(.c0) {
-		background: #8a3a12;
-	}
-	.c1,
-	.results :global(.c1) {
-		background: #1f6461;
-	}
-	.c2,
-	.results :global(.c2) {
-		background: #5e3a74;
-	}
-	.c3,
-	.results :global(.c3) {
-		background: #4f5d16;
-	}
-
-	/* What they have that I don't */
-	.theirs p {
-		margin-bottom: 0.75rem;
-	}
-	.preset-links {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.6rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	.preset-links a {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.45em 1.1em;
-		border-radius: 999px;
-		border: 2px solid var(--accent);
+	.pick-theirs {
 		background: white;
 		color: var(--accent-dark);
-		font-weight: 700;
-		text-decoration: none;
+		border: 2px solid var(--accent);
+		box-shadow: 0 2px 10px rgba(var(--gray), 18%);
 	}
-	.preset-links a:hover,
-	.preset-links a:focus-visible {
+	.pick-theirs:hover {
+		color: var(--accent-dark);
+	}
+	.pick-theirs .pick-sub {
+		color: rgb(var(--gray-dark));
+	}
+
+	/* Category chips (radio buttons styled as pills) */
+	.cats {
+		grid-column: 1 / -1;
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.45rem;
+		margin-top: 0.2rem;
+	}
+	.chip {
+		position: relative;
+		cursor: pointer;
+	}
+	.chip input {
+		position: absolute;
+		opacity: 0;
+		width: 1px;
+		height: 1px;
+	}
+	.chip > span {
+		display: inline-block;
+		padding: 0.3em 0.9em;
+		border-radius: 999px;
+		border: 2px solid rgb(var(--gray-light));
+		background: rgb(var(--cream));
+		color: rgb(var(--black));
+		font-weight: 700;
+		font-size: 0.9rem;
+		transition: 0.15s ease;
+	}
+	.chip:hover > span {
+		border-color: var(--accent);
+	}
+	.chip input:checked + span {
 		background: var(--accent-dark);
+		border-color: var(--accent-dark);
 		color: white;
 	}
-	.preset-count:not(:empty) {
-		padding: 0 0.5em;
-		border-radius: 999px;
-		background: rgb(var(--gray-light));
-		color: rgb(var(--black));
-		font-size: 0.85rem;
+	.chip input:focus-visible + span {
+		outline: 3px solid var(--accent);
+		outline-offset: 2px;
+	}
+	.chip-holiday > span {
+		border-color: #b3261e;
+		color: #14432a;
+	}
+	.chip-holiday input:checked + span {
+		background: #1e5631;
+		border-color: #b3261e;
+		color: white;
 	}
 
 	/* Filters */
@@ -882,7 +832,6 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 		border: 0;
 	}
 	.field-search,
-	.servers,
 	.actions {
 		grid-column: 1 / -1;
 	}
@@ -913,8 +862,7 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 	.filters input:focus-visible,
 	.filters select:focus-visible,
 	.btn:focus-visible,
-	.preset-links a:focus-visible,
-	.check input:focus-visible {
+	.pick:focus-visible {
 		outline: 3px solid var(--accent);
 		outline-offset: 2px;
 	}
@@ -934,28 +882,6 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 	.years input {
 		flex: 1;
 		min-width: 0;
-	}
-	.servers {
-		flex-direction: row;
-		flex-wrap: wrap;
-		gap: 0.25rem 1.25rem;
-	}
-	.servers legend {
-		width: 100%;
-		margin-bottom: 0.2rem;
-	}
-	.check {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.45rem;
-		font-weight: 400 !important;
-		font-size: 0.95rem !important;
-		cursor: pointer;
-	}
-	.check input {
-		width: 1.1rem;
-		height: 1.1rem;
-		accent-color: var(--accent-dark);
 	}
 	.actions {
 		display: flex;
@@ -1081,8 +1007,20 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 		font-weight: 700;
 		line-height: 1.6;
 	}
-	.results :global(.badge.small) {
-		font-size: 0.7rem;
+	.results :global(.badge.is-mine) {
+		background: var(--accent-dark);
+	}
+	.results :global(.badge.not-mine) {
+		background: rgb(var(--gray-light));
+		color: rgb(var(--gray-dark));
+	}
+	.results :global(.badge.holiday) {
+		background: #1e5631;
+	}
+	.results :global(.copy-label) {
+		margin: 0;
+		font-weight: 700;
+		color: rgb(var(--black));
 	}
 	.results :global(.detail) {
 		padding: 0 1rem 1rem;
@@ -1134,8 +1072,8 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 		.totals {
 			grid-template-columns: repeat(4, 1fr);
 		}
-		.server-cards {
-			grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+		.picks {
+			grid-template-columns: 1fr 1fr;
 		}
 		.filters {
 			grid-template-columns: repeat(4, 1fr);
