@@ -14,8 +14,10 @@ slug. The schema is `src/content.config.ts`; `README.md` has a worked example.
 - Names drift. A form titled "NYE 2027" is the party in `nye-2026.md` (Dec 31,
   2026). Match on date and content, not just the title.
 - Some events also have a hand-built invitation page in `src/pages/` (e.g.
-  `src/pages/nye-2026.astro`, linked by `inviteUrl`). Ask the owner, or mention
-  it, before deciding whether to change that page too.
+  `src/pages/nye-2026.astro`, linked by `inviteUrl`). **The homepage card links
+  to that invitation page, not to the event page**, so that's what the owner
+  sees. Changes guests should see (e.g. potluck sign-ups) usually belong on
+  both. The NYE invite keeps its dish list in a `POTLUCK` array near the top.
 
 ## 2. Make the change
 
