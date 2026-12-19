@@ -1,0 +1,459 @@
+// Types and pure helpers for the /plex library page.
+//
+// The data lives in public/data/plex/ (generated outside this repo — don't
+// hand-edit it):
+//   index.json   small summary, read at build time by src/pages/plex.astro
+//   titles.json  every title across every server, fetched in the browser
+//
+// Optional fields are OMITTED (not null) when empty, so every optional key
+// below is `?:` and the helpers degrade gracefully when one is missing.
+// Nothing in this file touches the DOM, so it can be used both at build time
+// and from the page's client-side script.
+
+// ---------------------------------------------------------------------------
+// Data shapes
+// ---------------------------------------------------------------------------
+
+export type PlexKind = "movie" | "show" | "artist";
+
+export interface PlexLibrary {
+	name: string;
+	type: PlexKind;
+	titles: number;
+	episodes?: number;
+	tracks?: number;
+	sizeGb?: number;
+}
+
+export interface PlexServer {
+	id: string;
+	name: string;
+	/** True for Michael's own server. */
+	mine: boolean;
+	libraries: PlexLibrary[];
+}
+
+export interface PlexIndex {
+	generatedAt: string;
+	schemaVersion: number;
+	totals: {
+		uniqueTitles: number;
+		byKind: Record<PlexKind, number>;
+		onAllServers: number;
+		episodes: number;
+		tracks: number;
+	};
+	servers: PlexServer[];
+	files?: { titles?: string };
+}
+
+export interface PlexAlbum {
+	title: string;
+	year?: number;
+	tracks: number;
+}
+
+/** One server's copy of a title. */
+export interface PlexCopy {
+	library: string;
+	resolution?: string;
+	sizeGb?: number;
+	versions?: number;
+	seasons?: number;
+	episodes?: number;
+	/** ISO date (YYYY-MM-DD) the title was added to that server. */
+	added?: string;
+	albums?: PlexAlbum[];
+}
+
+export interface PlexTitle {
+	kind: PlexKind;
+	title: string;
+	year?: number;
+	genres?: string[];
+	contentRating?: string;
+	rating?: number;
+	audienceRating?: number;
+	studio?: string;
+	durationMin?: number;
+	released?: string;
+	/** Ids of the servers that have this title. */
+	servers: string[];
+	on: Record<string, PlexCopy>;
+}
+
+export interface PlexTitles {
+	generatedAt: string;
+	titles: PlexTitle[];
+}
+
+// ---------------------------------------------------------------------------
+// Labels and formatting
+// ---------------------------------------------------------------------------
+
+export const KIND_LABELS: Record<PlexKind, string> = {
+	movie: "Movies",
+	show: "Shows",
+	artist: "Music",
+};
+
+export const KIND_SINGULAR: Record<PlexKind, string> = {
+	movie: "Movie",
+	show: "Show",
+	artist: "Artist",
+};
+
+/** Human size: "389.5 GB" or "29.6 TB" (1 TB = 1000 GB). */
+export function formatSize(gb: number | undefined): string {
+	if (gb === undefined || !Number.isFinite(gb)) return "";
+	if (gb >= 1000) return `${(gb / 1000).toFixed(1)} TB`;
+	if (gb >= 10) return `${Math.round(gb)} GB`;
+	return `${gb.toFixed(1)} GB`;
+}
+
+export function formatCount(n: number): string {
+	return n.toLocaleString("en-US");
+}
+
+/** Lowercase, accent-free form used for search ("Amélie" → "amelie"). */
+export function normalizeText(s: string): string {
+	return s
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "")
+		.toLowerCase()
+		.trim();
+}
+
+/**
+ * Sort key that ignores leading punctuation ("¡Three Amigos!", "[OSHI NO KO]")
+ * and a leading "The", "A" or "An". Falls back to the plain text if nothing
+ * alphanumeric is left.
+ */
+export function titleSortKey(s: string): string {
+	const key = normalizeText(s)
+		.replace(/^[^\p{L}\p{N}]+/u, "")
+		.replace(/^(the|a|an)\s+/, "")
+		.replace(/^[^\p{L}\p{N}]+/u, "");
+	return key || normalizeText(s);
+}
+
+/**
+ * Turns "2026-12-19 15:16 UTC" (the generator's format) into an ISO string
+ * for <time datetime>. Returns undefined if it can't be parsed.
+ */
+export function generatedAtIso(s: string): string | undefined {
+	const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::\d{2})?\s*(UTC|Z)?$/.exec(
+		s.trim(),
+	);
+	if (m) return `${m[1]}T${m[2]}:00Z`;
+	const d = new Date(s);
+	return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+}
+
+// ---------------------------------------------------------------------------
+// Resolution buckets
+// ---------------------------------------------------------------------------
+
+export type ResolutionBucket = "4k" | "1080" | "720" | "sd";
+
+export const RESOLUTION_LABELS: Record<ResolutionBucket, string> = {
+	"4k": "4K",
+	"1080": "1080p",
+	"720": "720p",
+	sd: "SD",
+};
+
+/**
+ * Plex reports "4k", "2k", "1080", "720", "576", "480" or "sd". "2k" (DCI,
+ * ~2048 px wide) is grouped with 1080p; 576 and 480 are SD. Unknown values
+ * and missing resolutions fall in no bucket.
+ */
+export function resolutionBucket(
+	res: string | undefined,
+): ResolutionBucket | undefined {
+	if (!res) return undefined;
+	const r = res.toLowerCase();
+	if (r === "4k") return "4k";
+	if (r === "2k" || r === "1080") return "1080";
+	if (r === "720") return "720";
+	if (r === "sd" || r === "576" || r === "480") return "sd";
+	return undefined;
+}
+
+export function resolutionLabel(res: string | undefined): string {
+	if (!res) return "";
+	const r = res.toLowerCase();
+	if (r === "4k" || r === "2k" || r === "sd") return r.toUpperCase();
+	return /^\d+$/.test(r) ? `${r}p` : res;
+}
+
+// ---------------------------------------------------------------------------
+// Filter state (also the URL query string)
+// ---------------------------------------------------------------------------
+
+export type WhereFilter = "any" | "only-mine" | "not-mine" | "everywhere";
+export type SortKey = "title" | "year" | "rating" | "added" | "servers";
+
+export const WHERE_LABELS: Record<WhereFilter, string> = {
+	any: "Any",
+	"only-mine": "Only on my server",
+	"not-mine": "Not on my server",
+	everywhere: "On every server",
+};
+
+export const SORT_LABELS: Record<SortKey, string> = {
+	title: "Title A–Z",
+	year: "Year (newest first)",
+	rating: "Rating (highest first)",
+	added: "Recently added",
+	servers: "Number of servers",
+};
+
+export interface PlexFilters {
+	q: string;
+	kind: PlexKind | "";
+	/** Server ids; empty means all servers. */
+	servers: string[];
+	library: string;
+	genre: string;
+	yearMin?: number;
+	yearMax?: number;
+	res: ResolutionBucket | "";
+	where: WhereFilter;
+	sort: SortKey;
+}
+
+export const DEFAULT_FILTERS: PlexFilters = {
+	q: "",
+	kind: "",
+	servers: [],
+	library: "",
+	genre: "",
+	res: "",
+	where: "any",
+	sort: "title",
+};
+
+const KINDS: readonly string[] = ["movie", "show", "artist"];
+const BUCKETS: readonly string[] = ["4k", "1080", "720", "sd"];
+const WHERES: readonly string[] = ["any", "only-mine", "not-mine", "everywhere"];
+const SORTS: readonly string[] = ["title", "year", "rating", "added", "servers"];
+
+function parseYear(v: string | null): number | undefined {
+	if (!v) return undefined;
+	const n = Number.parseInt(v, 10);
+	return Number.isFinite(n) && n > 1800 && n < 3000 ? n : undefined;
+}
+
+/** Reads filters from a query string. Unknown or bad values fall back to defaults. */
+export function filtersFromParams(
+	params: URLSearchParams,
+	knownServerIds: readonly string[],
+): PlexFilters {
+	const kind = params.get("kind") ?? "";
+	const res = params.get("res") ?? "";
+	const where = params.get("where") ?? "";
+	const sort = params.get("sort") ?? "";
+	const servers = (params.get("servers") ?? "")
+		.split(",")
+		.filter((id) => knownServerIds.includes(id));
+	return {
+		q: params.get("q") ?? "",
+		kind: KINDS.includes(kind) ? (kind as PlexKind) : "",
+		servers: [...new Set(servers)],
+		library: params.get("library") ?? "",
+		genre: params.get("genre") ?? "",
+		yearMin: parseYear(params.get("from")),
+		yearMax: parseYear(params.get("to")),
+		res: BUCKETS.includes(res) ? (res as ResolutionBucket) : "",
+		where: WHERES.includes(where) ? (where as WhereFilter) : "any",
+		sort: SORTS.includes(sort) ? (sort as SortKey) : "title",
+	};
+}
+
+/** Writes only the non-default filters, so shared links stay short. */
+export function filtersToParams(f: PlexFilters): URLSearchParams {
+	const p = new URLSearchParams();
+	if (f.q.trim()) p.set("q", f.q.trim());
+	if (f.kind) p.set("kind", f.kind);
+	if (f.servers.length) p.set("servers", f.servers.join(","));
+	if (f.library) p.set("library", f.library);
+	if (f.genre) p.set("genre", f.genre);
+	if (f.yearMin !== undefined) p.set("from", String(f.yearMin));
+	if (f.yearMax !== undefined) p.set("to", String(f.yearMax));
+	if (f.res) p.set("res", f.res);
+	if (f.where !== "any") p.set("where", f.where);
+	if (f.sort !== "title") p.set("sort", f.sort);
+	return p;
+}
+
+// ---------------------------------------------------------------------------
+// Prepared titles: precompute what filtering and sorting need, once.
+// ---------------------------------------------------------------------------
+
+export interface PreparedTitle {
+	t: PlexTitle;
+	search: string;
+	sortKey: string;
+	/** Newest `added` date across servers (ISO string, "" if none). */
+	latestAdded: string;
+	/** rating, falling back to audienceRating. */
+	score?: number;
+}
+
+export function prepareTitles(titles: readonly PlexTitle[]): PreparedTitle[] {
+	return titles.map((t) => {
+		let latestAdded = "";
+		for (const id of t.servers) {
+			const added = t.on[id]?.added;
+			if (added && added > latestAdded) latestAdded = added;
+		}
+		return {
+			t,
+			search: normalizeText(t.title),
+			sortKey: titleSortKey(t.title),
+			latestAdded,
+			score: t.rating ?? t.audienceRating,
+		};
+	});
+}
+
+/** The copies a filter should look at: those on the selected servers (or all). */
+function relevantCopies(t: PlexTitle, servers: readonly string[]): PlexCopy[] {
+	const ids = servers.length
+		? t.servers.filter((id) => servers.includes(id))
+		: t.servers;
+	const out: PlexCopy[] = [];
+	for (const id of ids) {
+		const copy = t.on[id];
+		if (copy) out.push(copy);
+	}
+	return out;
+}
+
+/**
+ * Filter semantics:
+ * - servers: the title is on at least one of the ticked servers.
+ * - library / resolution: at least one copy on those servers matches.
+ * - where: judged against ALL servers (mineId = Michael's server id).
+ */
+export function matchesFilters(
+	p: PreparedTitle,
+	f: PlexFilters,
+	ctx: { mineId: string | undefined; serverCount: number; query: string },
+): boolean {
+	const t = p.t;
+	if (f.kind && t.kind !== f.kind) return false;
+	if (ctx.query && !p.search.includes(ctx.query)) return false;
+	if (f.genre && !(t.genres ?? []).includes(f.genre)) return false;
+	if (f.yearMin !== undefined && (t.year === undefined || t.year < f.yearMin))
+		return false;
+	if (f.yearMax !== undefined && (t.year === undefined || t.year > f.yearMax))
+		return false;
+
+	const onMine = ctx.mineId !== undefined && t.servers.includes(ctx.mineId);
+	switch (f.where) {
+		case "only-mine":
+			if (!onMine || t.servers.length !== 1) return false;
+			break;
+		case "not-mine":
+			if (onMine) return false;
+			break;
+		case "everywhere":
+			if (t.servers.length < ctx.serverCount) return false;
+			break;
+	}
+
+	const copies = relevantCopies(t, f.servers);
+	if (!copies.length) return false;
+	if (f.library && !copies.some((c) => c.library === f.library)) return false;
+	if (f.res && !copies.some((c) => resolutionBucket(c.resolution) === f.res))
+		return false;
+	return true;
+}
+
+export function filterTitles(
+	all: readonly PreparedTitle[],
+	f: PlexFilters,
+	mineId: string | undefined,
+	serverCount: number,
+): PreparedTitle[] {
+	const ctx = { mineId, serverCount, query: normalizeText(f.q) };
+	return all.filter((p) => matchesFilters(p, f, ctx));
+}
+
+/** Descending numeric compare where a missing value always sorts last. */
+function descMissingLast(a: number | undefined, b: number | undefined): number {
+	if (a === undefined && b === undefined) return 0;
+	if (a === undefined) return 1;
+	if (b === undefined) return -1;
+	return b - a;
+}
+
+export function sortTitles(
+	list: PreparedTitle[],
+	sort: SortKey,
+): PreparedTitle[] {
+	const byTitle = (a: PreparedTitle, b: PreparedTitle) =>
+		a.sortKey.localeCompare(b.sortKey, "en", { numeric: true }) ||
+		descMissingLast(a.t.year, b.t.year);
+	const cmp: Record<SortKey, (a: PreparedTitle, b: PreparedTitle) => number> = {
+		title: byTitle,
+		year: (a, b) => descMissingLast(a.t.year, b.t.year) || byTitle(a, b),
+		rating: (a, b) => descMissingLast(a.score, b.score) || byTitle(a, b),
+		added: (a, b) =>
+			(b.latestAdded > a.latestAdded ? 1 : b.latestAdded < a.latestAdded ? -1 : 0) ||
+			byTitle(a, b),
+		servers: (a, b) =>
+			b.t.servers.length - a.t.servers.length || byTitle(a, b),
+	};
+	return [...list].sort(cmp[sort]);
+}
+
+// ---------------------------------------------------------------------------
+// Facets for the filter controls
+// ---------------------------------------------------------------------------
+
+/** Genres with how many titles carry each, most common first. */
+export function genreCounts(
+	titles: readonly PlexTitle[],
+): { genre: string; count: number }[] {
+	const counts = new Map<string, number>();
+	for (const t of titles)
+		for (const g of t.genres ?? []) counts.set(g, (counts.get(g) ?? 0) + 1);
+	return [...counts]
+		.map(([genre, count]) => ({ genre, count }))
+		.sort((a, b) => b.count - a.count || a.genre.localeCompare(b.genre));
+}
+
+export function yearBounds(
+	titles: readonly PlexTitle[],
+): { min: number; max: number } | undefined {
+	let min = Infinity;
+	let max = -Infinity;
+	for (const t of titles) {
+		if (t.year === undefined) continue;
+		if (t.year < min) min = t.year;
+		if (t.year > max) max = t.year;
+	}
+	return Number.isFinite(min) ? { min, max } : undefined;
+}
+
+/** Distinct library names across all servers, alphabetical. */
+export function libraryNames(index: PlexIndex): string[] {
+	const names = new Set<string>();
+	for (const s of index.servers) for (const l of s.libraries) names.add(l.name);
+	return [...names].sort((a, b) => a.localeCompare(b));
+}
+
+export function serverTotalGb(s: PlexServer): number | undefined {
+	let total = 0;
+	let any = false;
+	for (const l of s.libraries) {
+		if (l.sizeGb !== undefined) {
+			total += l.sizeGb;
+			any = true;
+		}
+	}
+	return any ? total : undefined;
+}
