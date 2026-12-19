@@ -1,0 +1,1098 @@
+---
+// Movie Library — /library
+// Browse and search the family movie library.
+//
+// Naming: the page never names the media software or says which server has
+// what. It only distinguishes "in my collection" from "not in mine". The data
+// itself is anonymized (scripts/anonymize-library-data.mjs), and the build
+// fails if it isn't (assertAnonymized below).
+//
+// Data: public/data/library/ (exported, then anonymized — don't hand-edit).
+//   index.json  is read here at build time, so the summary renders without JS.
+//   titles.json is fetched by the browser after the page loads (too big to
+//               inline) and powers search, filters and the result list.
+//
+// Privacy: this page is marked noindex and is left out of the sitemap
+// (astro.config.mjs) and RSS. noindex only keeps it out of search engines;
+// anyone with the link can still open it.
+import { existsSync } from "node:fs";
+import BaseHead from "../components/BaseHead.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import rawIndex from "../../public/data/library/index.json";
+import {
+	type CatalogIndex,
+	CATEGORIES,
+	KIND_LABELS,
+	RESOLUTION_LABELS,
+	SORT_LABELS,
+	WHERE_LABELS,
+	assertAnonymized,
+	formatCount,
+	formatSize,
+	generatedAtIso,
+	libraryNames,
+	serverTotalGb,
+} from "../lib/library";
+
+const index = rawIndex as CatalogIndex;
+// Fail the build rather than publish real server names.
+assertAnonymized(index);
+if (existsSync("public/data/plex")) {
+	throw new Error(
+		"public/data/plex/ exists: it holds the un-anonymized export. Delete it; " +
+			"the page uses public/data/library/ (see scripts/anonymize-library-data.mjs).",
+	);
+}
+const titlesUrl = index.files?.titles ?? "/data/library/titles.json";
+const mineId = index.servers.find((s) => s.mine)?.id ?? "mine";
+const hasMine = index.servers.some((s) => s.mine);
+const libraries = libraryNames(index);
+const updatedIso = generatedAtIso(index.generatedAt);
+const totalGb = index.servers.reduce((sum, s) => sum + (serverTotalGb(s) ?? 0), 0);
+
+// Passed to the client script: just where to fetch the data.
+const clientConfig = {
+	titlesUrl,
+	mineId,
+};
+
+const t = index.totals;
+const totals = [
+	{ label: "Unique titles", value: t.uniqueTitles },
+	{ label: "Movies", value: t.byKind.movie },
+	{ label: "Shows", value: t.byKind.show },
+	{ label: "Artists", value: t.byKind.artist },
+	{ label: "Episodes", value: t.episodes },
+	{ label: "Tracks", value: t.tracks },
+];
+
+const holidayHref = "?cat=holiday&kind=movie#browse";
+const notMineHref = "?where=not-mine&sort=added#browse";
+
+const PAGE_TITLE = "Movie Library";
+const PAGE_DESCRIPTION = "Browse and search the family movie library.";
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={PAGE_TITLE} description={PAGE_DESCRIPTION} />
+		<meta name="robots" content="noindex" />
+	</head>
+	<body>
+		<Header />
+		<main
+			class="library"
+			id="library-root"
+			data-config={JSON.stringify(clientConfig)}
+		>
+			<h1 class="page-title">Movie Library</h1>
+			<p class="intro">
+				Movies, shows and music in one place. Search it, filter it, and see
+				what's out there that isn't in my collection yet.
+			</p>
+			<p class="updated">
+				Updated{" "}
+				{updatedIso ? (
+					<time datetime={updatedIso}>{index.generatedAt}</time>
+				) : (
+					index.generatedAt
+				)}
+			</p>
+
+			<section aria-labelledby="totals-heading" class="block">
+				<h2 id="totals-heading" class="sr-only">Totals</h2>
+				<dl class="totals">
+					{
+						totals.map((x) => (
+							<div class="total">
+								<dt>{x.label}</dt>
+								<dd>{formatCount(x.value)}</dd>
+							</div>
+						))
+					}
+					{totalGb > 0 && (
+						<div class="total">
+							<dt>Total size</dt>
+							<dd>{formatSize(totalGb)}</dd>
+						</div>
+					)}
+				</dl>
+			</section>
+
+			<section aria-labelledby="picks-heading" class="block picks">
+				<h2 id="picks-heading" class="sr-only">Quick picks</h2>
+				<a href={holidayHref} class="pick pick-holiday" data-preset>
+					<span class="pick-emoji" aria-hidden="true">🎄</span>
+					<span class="pick-text">
+						<strong>Holiday movies</strong>
+						<span class="pick-sub">Cozy up with <span data-holiday-count>all the festive ones</span></span>
+					</span>
+					<span class="pick-emoji" aria-hidden="true">⛄</span>
+				</a>
+				{hasMine && (
+					<a href={notMineHref} class="pick pick-theirs" data-preset>
+						<span class="pick-emoji" aria-hidden="true">🔍</span>
+						<span class="pick-text">
+							<strong>What they have that I don't</strong>
+							<span class="pick-sub"><span data-notmine-count>Titles</span> not in my collection, newest first</span>
+						</span>
+					</a>
+				)}
+			</section>
+
+			<section id="browse" aria-labelledby="browse-heading" class="block">
+				<h2 id="browse-heading" class="section-heading">Browse</h2>
+
+				<noscript>
+					<p class="state">
+						Search and browsing need JavaScript. The summary above works
+						without it.
+					</p>
+				</noscript>
+
+				<form id="library-filters" class="filters" role="search" aria-label="Filter titles">
+					<fieldset class="field cats">
+						<legend>What kind of movie?</legend>
+						<div class="chips">
+							<label class="chip">
+								<input type="radio" name="cat" value="" checked />
+								<span>✨ All</span>
+							</label>
+							{
+								CATEGORIES.map((c) => (
+									<label class:list={["chip", { "chip-holiday": c.id === "holiday" }]}>
+										<input type="radio" name="cat" value={c.id} />
+										<span>
+											<span aria-hidden="true">{c.emoji}</span> {c.label}
+										</span>
+									</label>
+								))
+							}
+						</div>
+					</fieldset>
+
+					<div class="field field-search">
+						<label for="f-q">Search titles</label>
+						<input
+							id="f-q"
+							name="q"
+							type="search"
+							autocomplete="off"
+							placeholder="Type part of a title — accents optional"
+						/>
+					</div>
+
+					<div class="field">
+						<label for="f-kind">Type</label>
+						<select id="f-kind" name="kind">
+							<option value="">All types</option>
+							{
+								Object.entries(KIND_LABELS).map(([value, label]) => (
+									<option value={value}>{label}</option>
+								))
+							}
+						</select>
+					</div>
+
+					<div class="field">
+						<label for="f-where">Where is it?</label>
+						<select id="f-where" name="where">
+							{
+								Object.entries(WHERE_LABELS).map(([value, label]) => (
+									<option value={value}>{label}</option>
+								))
+							}
+						</select>
+					</div>
+
+					<div class="field">
+						<label for="f-library">Library</label>
+						<select id="f-library" name="library">
+							<option value="">All libraries</option>
+							{libraries.map((name) => <option value={name}>{name}</option>)}
+						</select>
+					</div>
+
+					<div class="field">
+						<label for="f-genre">Genre</label>
+						<select id="f-genre" name="genre">
+							<option value="">All genres</option>
+						</select>
+					</div>
+
+					<div class="field">
+						<label for="f-res">Resolution</label>
+						<select id="f-res" name="res">
+							<option value="">Any resolution</option>
+							{
+								Object.entries(RESOLUTION_LABELS).map(([value, label]) => (
+									<option value={value}>{label}</option>
+								))
+							}
+						</select>
+					</div>
+
+					<fieldset class="field years">
+						<legend>Year</legend>
+						<label for="f-from" class="sr-only">From year</label>
+						<input
+							id="f-from"
+							name="from"
+							type="number"
+							inputmode="numeric"
+							min="1880"
+							max="2100"
+							placeholder="From"
+						/>
+						<span aria-hidden="true">–</span>
+						<label for="f-to" class="sr-only">To year</label>
+						<input
+							id="f-to"
+							name="to"
+							type="number"
+							inputmode="numeric"
+							min="1880"
+							max="2100"
+							placeholder="To"
+						/>
+					</fieldset>
+
+					<div class="field">
+						<label for="f-sort">Sort by</label>
+						<select id="f-sort" name="sort">
+							{
+								Object.entries(SORT_LABELS).map(([value, label]) => (
+									<option value={value}>{label}</option>
+								))
+							}
+						</select>
+					</div>
+
+					<div class="actions">
+						<button type="reset" class="btn btn-quiet">Clear filters</button>
+						<button type="button" class="btn btn-quiet" id="copy-link">
+							Copy link to this view
+						</button>
+					</div>
+				</form>
+
+				<p id="library-status" class="status" role="status" aria-live="polite">
+					Loading the library…
+				</p>
+				<ul id="library-results" class="results" aria-label="Matching titles"></ul>
+				<div class="more-wrap">
+					<button type="button" id="load-more" class="btn" hidden>
+						Load more
+					</button>
+				</div>
+			</section>
+		</main>
+		<Footer />
+
+		<script>
+			import {
+				type CatalogFilters,
+				type CatalogTitle,
+				type CatalogTitles,
+				type PreparedTitle,
+				DEFAULT_FILTERS,
+				KIND_SINGULAR,
+				isHoliday,
+				filterTitles,
+				filtersFromParams,
+				filtersToParams,
+				formatCount,
+				formatSize,
+				genreCounts,
+				prepareTitles,
+				resolutionLabel,
+				sortTitles,
+			} from "../lib/library";
+
+			interface ClientConfig {
+				titlesUrl: string;
+				mineId: string;
+			}
+
+			const PAGE_SIZE = 50;
+
+			const root = document.getElementById("library-root");
+			const form = document.getElementById("library-filters") as HTMLFormElement | null;
+			const statusEl = document.getElementById("library-status");
+			const list = document.getElementById("library-results");
+			const moreBtn = document.getElementById("load-more") as HTMLButtonElement | null;
+			const copyBtn = document.getElementById("copy-link") as HTMLButtonElement | null;
+
+			// --- tiny DOM helper (textContent only, never innerHTML) -------------
+			function el<K extends keyof HTMLElementTagNameMap>(
+				tag: K,
+				props: { class?: string; text?: string; attrs?: Record<string, string> } = {},
+				children: (Node | null | undefined | false)[] = [],
+			): HTMLElementTagNameMap[K] {
+				const node = document.createElement(tag);
+				if (props.class) node.className = props.class;
+				if (props.text !== undefined) node.textContent = props.text;
+				for (const [k, v] of Object.entries(props.attrs ?? {})) node.setAttribute(k, v);
+				for (const c of children) if (c) node.appendChild(c);
+				return node;
+			}
+
+			function setStatus(text: string, tone: "" | "error" | "empty" = "") {
+				if (!statusEl) return;
+				statusEl.textContent = text;
+				statusEl.className = `status ${tone}`.trim();
+			}
+
+			function start(config: ClientConfig) {
+				if (!form || !list || !moreBtn) return;
+				const mineId = config.mineId;
+
+				let all: PreparedTitle[] = [];
+				let results: PreparedTitle[] = [];
+				let shown = 0;
+
+				function field<T>(name: string): T | null {
+					return form!.elements.namedItem(name) as T | null;
+				}
+
+				// --- form <-> filters -------------------------------------------
+				function readForm(): CatalogFilters {
+					const fd = new FormData(form!);
+					const params = new URLSearchParams();
+					for (const key of ["q", "kind", "cat", "library", "genre", "res", "where", "sort", "from", "to"]) {
+						const v = fd.get(key);
+						if (typeof v === "string" && v.trim()) params.set(key, v.trim());
+					}
+					return filtersFromParams(params);
+				}
+
+				function writeForm(f: CatalogFilters) {
+					const set = (name: string, value: string) => {
+						const input = field<HTMLInputElement | HTMLSelectElement>(name);
+						if (!input) return;
+						if (input instanceof HTMLSelectElement && value &&
+							![...input.options].some((o) => o.value === value)) {
+							// Keep a linked value (e.g. a genre) selectable even if unknown.
+							input.appendChild(el("option", { text: value, attrs: { value } }));
+						}
+						input.value = value;
+					};
+					set("q", f.q);
+					set("kind", f.kind);
+					set("library", f.library);
+					set("genre", f.genre);
+					set("res", f.res);
+					set("where", f.where);
+					set("sort", f.sort);
+					set("from", f.yearMin !== undefined ? String(f.yearMin) : "");
+					set("to", f.yearMax !== undefined ? String(f.yearMax) : "");
+					form!.querySelectorAll<HTMLInputElement>('input[name="cat"]').forEach((r) => {
+						r.checked = r.value === f.cat;
+					});
+				}
+
+				function urlFor(f: CatalogFilters): string {
+					const qs = filtersToParams(f).toString();
+					return `${location.pathname}${qs ? `?${qs}` : ""}${location.hash}`;
+				}
+
+				// --- rendering -----------------------------------------------------
+				function mineBadge(t: CatalogTitle): HTMLElement {
+					const has = t.servers.includes(mineId);
+					return el("span", {
+						class: `badge ${has ? "is-mine" : "not-mine"}`,
+						text: has ? "✓ In my collection" : "Not in mine yet",
+					});
+				}
+
+				function ratingText(t: CatalogTitle): string {
+					const parts: string[] = [];
+					if (t.rating !== undefined) parts.push(`Critics ${t.rating.toFixed(1)}`);
+					if (t.audienceRating !== undefined) parts.push(`Audience ${t.audienceRating.toFixed(1)}`);
+					return parts.join(" · ");
+				}
+
+				function detailsFor(t: CatalogTitle): HTMLElement {
+					const facts: string[] = [];
+					if (t.contentRating) facts.push(t.contentRating);
+					if (t.durationMin) facts.push(`${t.durationMin} min`);
+					if (t.released) facts.push(`Released ${t.released}`);
+					if (t.studio) facts.push(t.studio);
+					const rating = ratingText(t);
+					if (rating) facts.push(rating);
+
+					// Mine first; the rest are just "another copy" (no server names).
+					const order = [...t.servers].sort((a, b) => Number(b === mineId) - Number(a === mineId));
+					const copies = order.map((id) => {
+						const c = t.on[id];
+						if (!c) return null;
+						const rows: [string, string][] = [["Library", c.library]];
+						if (c.resolution) rows.push(["Resolution", resolutionLabel(c.resolution)]);
+						if (c.sizeGb !== undefined) rows.push(["Size", formatSize(c.sizeGb)]);
+						if (c.seasons !== undefined) rows.push(["Seasons", formatCount(c.seasons)]);
+						if (c.episodes !== undefined) rows.push(["Episodes", formatCount(c.episodes)]);
+						if (c.versions !== undefined && c.versions > 1) rows.push(["Versions", formatCount(c.versions)]);
+						if (c.added) rows.push(["Added", c.added]);
+						const dl = el("dl", { class: "copy-facts" }, rows.flatMap(([k, v]) => [
+							el("dt", { text: k }),
+							el("dd", { text: v }),
+						]));
+						const albums = c.albums?.length
+							? el("ul", { class: "albums", attrs: { "aria-label": "Albums" } },
+								c.albums.map((a) => el("li", {
+									text: `${a.title}${a.year && !a.title.includes(String(a.year)) ? ` (${a.year})` : ""} · ${a.tracks} tracks`,
+								})))
+							: null;
+						return el("div", { class: "copy" }, [
+							el("p", { class: "copy-label", text: id === mineId ? "My copy" : "Another copy" }),
+							dl,
+							albums,
+						]);
+					});
+
+					return el("div", { class: "detail" }, [
+						facts.length ? el("p", { class: "facts", text: facts.join(" · ") }) : null,
+						t.genres?.length ? el("p", { class: "facts", text: t.genres.join(", ") }) : null,
+						el("div", { class: "copies" }, copies),
+					]);
+				}
+
+				function itemFor(p: PreparedTitle): HTMLLIElement {
+					const t = p.t;
+					const meta: string[] = [KIND_SINGULAR[t.kind]];
+					if (t.year !== undefined) meta.push(String(t.year));
+					if (t.genres?.length) meta.push(t.genres.slice(0, 3).join(", "));
+
+					const summary = el("summary", {}, [
+						el("span", { class: "r-main" }, [
+							el("span", { class: "r-title", text: t.title }),
+							el("span", { class: "r-meta", text: meta.join(" · ") }),
+						]),
+						p.score !== undefined
+							? el("span", {
+								class: "r-score",
+								text: `★ ${p.score.toFixed(1)}`,
+								attrs: { "aria-label": `Rating ${p.score.toFixed(1)} out of 10` },
+							})
+							: null,
+						el("span", { class: "r-badges" }, [
+							mineBadge(t),
+							isHoliday(t) ? el("span", { class: "badge holiday", text: "🎄 Holiday" }) : null,
+						]),
+					]);
+					const details = el("details", {}, [summary]);
+					// Build the expanded part only when first opened (keeps the DOM small).
+					details.addEventListener("toggle", () => {
+						if (details.open && details.childElementCount === 1) details.appendChild(detailsFor(t));
+					});
+					return el("li", { class: "r-item" }, [details]);
+				}
+
+				function renderMore() {
+					const next = results.slice(shown, shown + PAGE_SIZE);
+					const frag = document.createDocumentFragment();
+					for (const p of next) frag.appendChild(itemFor(p));
+					list!.appendChild(frag);
+					shown += next.length;
+					const left = results.length - shown;
+					moreBtn!.hidden = left <= 0;
+					moreBtn!.textContent = `Load ${Math.min(PAGE_SIZE, left)} more (${formatCount(left)} left)`;
+				}
+
+				function apply(f: CatalogFilters) {
+					results = sortTitles(filterTitles(all, f, mineId), f.sort);
+					shown = 0;
+					list!.replaceChildren();
+					if (!results.length) {
+						setStatus("No titles match these filters. Try clearing one or two.", "empty");
+						moreBtn!.hidden = true;
+						return;
+					}
+					setStatus(`${formatCount(results.length)} ${results.length === 1 ? "title" : "titles"} of ${formatCount(all.length)}`);
+					renderMore();
+				}
+
+				function update(push = false) {
+					const f = readForm();
+					const url = urlFor(f);
+					if (push) history.pushState(null, "", url);
+					else history.replaceState(null, "", url);
+					if (all.length) apply(f);
+				}
+
+				// --- events ----------------------------------------------------------
+				let timer: number | undefined;
+				const debounced = () => {
+					window.clearTimeout(timer);
+					timer = window.setTimeout(() => update(), 250);
+				};
+				form.addEventListener("submit", (e) => {
+					e.preventDefault();
+					update();
+				});
+				form.addEventListener("input", (e) => {
+					const target = e.target as HTMLInputElement;
+					if (target.type === "search" || target.type === "number") debounced();
+				});
+				form.addEventListener("change", (e) => {
+					const target = e.target as HTMLInputElement;
+					if (target.type === "search" || target.type === "number") return;
+					update();
+				});
+				form.addEventListener("reset", (e) => {
+					e.preventDefault();
+					writeForm(DEFAULT_FILTERS);
+					update();
+				});
+				moreBtn.addEventListener("click", renderMore);
+
+				copyBtn?.addEventListener("click", async () => {
+					const url = location.href;
+					try {
+						await navigator.clipboard.writeText(url);
+						copyBtn.textContent = "Link copied!";
+					} catch {
+						copyBtn.textContent = "Copy failed — use the address bar";
+					}
+					window.setTimeout(() => (copyBtn.textContent = "Copy link to this view"), 2000);
+				});
+
+				// "What they have that I don't" links: apply in place, keep history.
+				document.querySelectorAll<HTMLAnchorElement>("a[data-preset]").forEach((a) => {
+					a.addEventListener("click", (e) => {
+						e.preventDefault();
+						const f = filtersFromParams(new URL(a.href).searchParams);
+						writeForm(f);
+						history.pushState(null, "", `${location.pathname}?${filtersToParams(f)}#browse`);
+						if (all.length) apply(f);
+						document.getElementById("browse")?.scrollIntoView({ behavior: "smooth" });
+					});
+				});
+
+				window.addEventListener("popstate", () => {
+					const f = filtersFromParams(new URLSearchParams(location.search));
+					writeForm(f);
+					if (all.length) apply(f);
+				});
+
+				// --- initial state from the URL, then load the data -------------------
+				writeForm(filtersFromParams(new URLSearchParams(location.search)));
+
+				const genreSelect = field<HTMLSelectElement>("genre");
+				if (genreSelect) genreSelect.disabled = true;
+
+				fetch(config.titlesUrl)
+					.then((r) => {
+						if (!r.ok) throw new Error(`HTTP ${r.status}`);
+						return r.json() as Promise<CatalogTitles>;
+					})
+					.then((data) => {
+						if (!data || !Array.isArray(data.titles)) throw new Error("Unexpected data");
+						all = prepareTitles(data.titles);
+
+						if (genreSelect) {
+							const current = genreSelect.value;
+							genreSelect.replaceChildren(
+								el("option", { text: "All genres", attrs: { value: "" } }),
+								...genreCounts(data.titles).map(({ genre, count }) =>
+									el("option", { text: `${genre} (${formatCount(count)})`, attrs: { value: genre } })),
+							);
+							genreSelect.value = current;
+							genreSelect.disabled = false;
+						}
+
+						// Counts on the quick-pick buttons.
+						const holidayN = all.filter((p) => p.t.kind === "movie" && isHoliday(p.t)).length;
+						const notMineN = all.filter((p) => !p.t.servers.includes(mineId)).length;
+						const hc = document.querySelector<HTMLElement>("[data-holiday-count]");
+						if (hc) hc.textContent = `${formatCount(holidayN)} festive films`;
+						const nc = document.querySelector<HTMLElement>("[data-notmine-count]");
+						if (nc) nc.textContent = formatCount(notMineN);
+
+						apply(readForm());
+					})
+					.catch((err: unknown) => {
+						console.error("Library failed to load", err);
+						setStatus(
+							"Sorry, the library couldn't be loaded right now. Check your connection and reload the page.",
+							"error",
+						);
+					});
+			}
+
+			const raw = root?.dataset.config;
+			if (raw) start(JSON.parse(raw) as ClientConfig);
+		</script>
+	</body>
+</html>
+
+<style>
+	main.library {
+		width: 1040px;
+	}
+	.page-title {
+		text-align: center;
+		margin-bottom: 0.3rem;
+	}
+	.intro {
+		max-width: 40rem;
+		margin: 0 auto 0.5rem;
+		text-align: center;
+		color: rgb(var(--gray-dark));
+	}
+	.updated {
+		margin: 0 0 2rem;
+		text-align: center;
+		font-size: 0.9rem;
+		color: rgb(var(--gray));
+	}
+	.block {
+		margin-bottom: 3rem;
+		scroll-margin-top: 1rem;
+	}
+	.section-heading {
+		font-size: 1.8rem;
+		margin-bottom: 1.25rem;
+		padding-bottom: 0.5rem;
+		border-bottom: 2px solid rgb(var(--gray-light));
+	}
+
+	/* Totals */
+	.totals {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: 0.75rem;
+		margin: 0;
+	}
+	.total {
+		padding: 0.75rem 1rem;
+		background: white;
+		border-radius: 14px;
+		box-shadow: 0 0 0 1px rgb(var(--gray-light));
+	}
+	.total dt {
+		font-size: 0.8rem;
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		color: rgb(var(--gray));
+	}
+	.total dd {
+		margin: 0;
+		font-size: 1.5rem;
+		font-weight: 700;
+		color: rgb(var(--black));
+	}
+
+	/* Quick picks */
+	.picks {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 1rem;
+	}
+	.pick {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		padding: 1rem 1.25rem;
+		border-radius: 20px;
+		text-decoration: none;
+		transition:
+			transform 0.15s ease,
+			box-shadow 0.15s ease;
+	}
+	.pick:hover {
+		transform: translateY(-2px);
+	}
+	.pick:focus-visible {
+		outline: 3px solid var(--accent);
+		outline-offset: 3px;
+	}
+	.pick-emoji {
+		font-size: 2rem;
+		line-height: 1;
+	}
+	.pick-text {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		line-height: 1.3;
+	}
+	.pick-text strong {
+		font-size: 1.2rem;
+	}
+	.pick-sub {
+		font-size: 0.9rem;
+	}
+	/* Festive: deep green with a red ribbon edge and a dusting of snow. */
+	.pick-holiday {
+		position: relative;
+		overflow: hidden;
+		color: #fff;
+		background:
+			radial-gradient(circle at 12% 30%, rgba(255, 255, 255, 0.35) 0 2px, transparent 3px),
+			radial-gradient(circle at 38% 75%, rgba(255, 255, 255, 0.3) 0 2px, transparent 3px),
+			radial-gradient(circle at 63% 22%, rgba(255, 255, 255, 0.35) 0 1.5px, transparent 2.5px),
+			radial-gradient(circle at 85% 68%, rgba(255, 255, 255, 0.3) 0 2px, transparent 3px),
+			linear-gradient(135deg, #1e5631, #14432a);
+		border-left: 8px solid #b3261e;
+		box-shadow: 0 6px 18px rgba(20, 67, 42, 0.35);
+	}
+	.pick-holiday:hover {
+		color: #fff;
+		box-shadow: 0 10px 24px rgba(20, 67, 42, 0.45);
+	}
+	.pick-holiday .pick-sub {
+		color: #f3e9c6;
+	}
+	.pick-theirs {
+		background: white;
+		color: var(--accent-dark);
+		border: 2px solid var(--accent);
+		box-shadow: 0 2px 10px rgba(var(--gray), 18%);
+	}
+	.pick-theirs:hover {
+		color: var(--accent-dark);
+	}
+	.pick-theirs .pick-sub {
+		color: rgb(var(--gray-dark));
+	}
+
+	/* Category chips (radio buttons styled as pills) */
+	.cats {
+		grid-column: 1 / -1;
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.45rem;
+		margin-top: 0.2rem;
+	}
+	.chip {
+		position: relative;
+		cursor: pointer;
+	}
+	.chip input {
+		position: absolute;
+		opacity: 0;
+		width: 1px;
+		height: 1px;
+	}
+	.chip > span {
+		display: inline-block;
+		padding: 0.3em 0.9em;
+		border-radius: 999px;
+		border: 2px solid rgb(var(--gray-light));
+		background: rgb(var(--cream));
+		color: rgb(var(--black));
+		font-weight: 700;
+		font-size: 0.9rem;
+		transition: 0.15s ease;
+	}
+	.chip:hover > span {
+		border-color: var(--accent);
+	}
+	.chip input:checked + span {
+		background: var(--accent-dark);
+		border-color: var(--accent-dark);
+		color: white;
+	}
+	.chip input:focus-visible + span {
+		outline: 3px solid var(--accent);
+		outline-offset: 2px;
+	}
+	.chip-holiday > span {
+		border-color: #b3261e;
+		color: #14432a;
+	}
+	.chip-holiday input:checked + span {
+		background: #1e5631;
+		border-color: #b3261e;
+		color: white;
+	}
+
+	/* Filters */
+	.filters {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.75rem 1rem;
+		padding: 1rem;
+		margin-bottom: 1rem;
+		background: white;
+		border-radius: 16px;
+		box-shadow: 0 0 0 1px rgb(var(--gray-light));
+		font-size: 0.95rem;
+	}
+	.field {
+		display: flex;
+		flex-direction: column;
+		gap: 0.2rem;
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.field-search,
+	.actions {
+		grid-column: 1 / -1;
+	}
+	.field label,
+	.field legend {
+		font-weight: 700;
+		font-size: 0.85rem;
+		color: rgb(var(--black));
+		padding: 0;
+	}
+	.hint {
+		font-weight: 400;
+		color: rgb(var(--gray));
+	}
+	.filters input[type="search"],
+	.filters input[type="number"],
+	.filters select {
+		width: 100%;
+		box-sizing: border-box;
+		padding: 0.45em 0.6em;
+		border: 2px solid rgb(var(--gray-light));
+		border-radius: 10px;
+		background: rgb(var(--cream));
+		color: rgb(var(--black));
+		font: inherit;
+		font-size: 16px;
+	}
+	.filters input:focus-visible,
+	.filters select:focus-visible,
+	.btn:focus-visible,
+	.pick:focus-visible {
+		outline: 3px solid var(--accent);
+		outline-offset: 2px;
+	}
+	.filters select:disabled {
+		opacity: 0.6;
+	}
+	.years {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
+	}
+	.years legend {
+		width: 100%;
+		margin-bottom: 0.2rem;
+	}
+	.years input {
+		flex: 1;
+		min-width: 0;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.btn {
+		padding: 0.5em 1.2em;
+		border-radius: 999px;
+		border: 2px solid var(--accent-dark);
+		background: var(--accent-dark);
+		color: white;
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.btn:hover {
+		background: var(--accent);
+		border-color: var(--accent);
+	}
+	.btn-quiet {
+		background: white;
+		color: var(--accent-dark);
+		font-size: 0.9rem;
+	}
+	.btn-quiet:hover {
+		background: rgb(var(--gray-light));
+		border-color: var(--accent-dark);
+	}
+
+	/* Status, empty and error states */
+	.status,
+	.state {
+		margin: 0 0 1rem;
+		font-weight: 700;
+		color: rgb(var(--black));
+	}
+	.status.empty,
+	.status.error,
+	.state {
+		padding: 2rem 1.5rem;
+		text-align: center;
+		font-weight: 400;
+		border-radius: 16px;
+		background: rgba(var(--gray-light), 40%);
+	}
+	.status.error {
+		background: #fbe9e4;
+		color: #7a2410;
+	}
+
+	/* Results — built by the script, so styles reach in with :global(). */
+	.results {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.results :global(.r-item) {
+		margin-bottom: 0.6rem;
+		background: white;
+		border-radius: 14px;
+		box-shadow: 0 0 0 1px rgb(var(--gray-light));
+	}
+	.results :global(summary) {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 0.3rem 0.75rem;
+		padding: 0.75rem 1rem;
+		cursor: pointer;
+		list-style: none;
+		border-radius: 14px;
+	}
+	.results :global(summary::-webkit-details-marker) {
+		display: none;
+	}
+	.results :global(summary:focus-visible) {
+		outline: 3px solid var(--accent);
+		outline-offset: 2px;
+	}
+	.results :global(summary:hover .r-title) {
+		color: var(--accent-dark);
+	}
+	.results :global(.r-main) {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.results :global(.r-title) {
+		font-weight: 700;
+		color: rgb(var(--black));
+		line-height: 1.3;
+	}
+	.results :global(.r-title::before) {
+		content: "▸ ";
+		color: var(--accent-dark);
+	}
+	.results :global(details[open] .r-title::before) {
+		content: "▾ ";
+	}
+	.results :global(.r-meta) {
+		font-size: 0.85rem;
+		color: rgb(var(--gray-dark));
+	}
+	.results :global(.r-score) {
+		align-self: start;
+		font-size: 0.9rem;
+		font-weight: 700;
+		color: var(--accent-dark);
+		white-space: nowrap;
+	}
+	.results :global(.r-badges) {
+		grid-column: 1 / -1;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3rem;
+	}
+	.results :global(.badge) {
+		display: inline-block;
+		padding: 0.05em 0.6em;
+		border-radius: 999px;
+		color: white;
+		font-size: 0.8rem;
+		font-weight: 700;
+		line-height: 1.6;
+	}
+	.results :global(.badge.is-mine) {
+		background: var(--accent-dark);
+	}
+	.results :global(.badge.not-mine) {
+		background: rgb(var(--gray-light));
+		color: rgb(var(--gray-dark));
+	}
+	.results :global(.badge.holiday) {
+		background: #1e5631;
+	}
+	.results :global(.copy-label) {
+		margin: 0;
+		font-weight: 700;
+		color: rgb(var(--black));
+	}
+	.results :global(.detail) {
+		padding: 0 1rem 1rem;
+		font-size: 0.9rem;
+		border-top: 1px solid rgb(var(--gray-light));
+	}
+	.results :global(.facts) {
+		margin: 0.6rem 0 0;
+		color: rgb(var(--gray-dark));
+	}
+	.results :global(.copies) {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 0.75rem;
+		margin-top: 0.75rem;
+	}
+	.results :global(.copy) {
+		padding: 0.6rem 0.8rem;
+		border-radius: 10px;
+		background: rgba(var(--gray-light), 45%);
+	}
+	.results :global(.copy-facts) {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 0 0.75rem;
+		margin: 0.4rem 0 0;
+	}
+	.results :global(.copy-facts dt) {
+		font-weight: 700;
+		color: rgb(var(--black));
+	}
+	.results :global(.copy-facts dd) {
+		margin: 0;
+	}
+	.results :global(.albums) {
+		margin: 0.4rem 0 0;
+		padding-left: 1.2rem;
+		max-height: 14rem;
+		overflow-y: auto;
+	}
+	.more-wrap {
+		display: flex;
+		justify-content: center;
+		margin-top: 1rem;
+	}
+
+	/* Wider screens */
+	@media (min-width: 640px) {
+		.totals {
+			grid-template-columns: repeat(4, 1fr);
+		}
+		.picks {
+			grid-template-columns: 1fr 1fr;
+		}
+		.filters {
+			grid-template-columns: repeat(4, 1fr);
+		}
+		.field-search {
+			grid-column: span 2;
+		}
+		.results :global(.copies) {
+			grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+		}
+	}
+	@media (min-width: 900px) {
+		.totals {
+			grid-template-columns: repeat(7, 1fr);
+		}
+		.total dd {
+			font-size: 1.3rem;
+		}
+	}
+</style>
