@@ -1,0 +1,6 @@
+---
+// The 40th birthday page moved to /events/michaels-40th-birthday-trip/ (the
+// old URL had the full name in it). Keep old shared links working.
+export const prerender = false;
+return Astro.redirect("/events/michaels-40th-birthday-trip/", 301);
+---

@@ -1,10 +1,10 @@
 ---
 title: "Japan — June 2026"
-description: "Nineteen nights across Japan for Michael, Brittany, and the boys (7 and 4) — Tokyo Bay and Disney, the Hakone hot springs, a week in Osaka with day trips to Kyoto and Kobe, and back to Tokyo for Michael's birthday. Entirely car-free, start to finish."
+description: "Nineteen nights across Japan for Michael, Brittany, and the boys (7 and 4) — Tokyo Bay and Disney, the Hakone hot springs, a week in Osaka with day trips to Kyoto and Kobe, and back to Tokyo to finish. Entirely car-free, start to finish."
 type: "gathering"
-pubDate: "Jul 23 2026"
-eventDate: "Jun 5 2026"
-endDate: "Jun 24 2026"
+pubDate: 2026-07-23
+eventDate: 2026-06-05
+endDate: 2026-06-24
 locationName: "Tokyo, Hakone & Osaka"
 locationCity: "Japan"
 heroImage: "/japan-hero.svg"
@@ -65,7 +65,7 @@ _Ostay Vermillion Namba_
 _Hotel RIN Roppongi_
 
 - The Pokémon Center Tokyo DX
-- Michael's birthday — Shibuya Sky, an NPB baseball game, and a birthday dinner
+- Shibuya Sky, an NPB baseball game, and a big dinner out
 - teamLab Borderless at Azabudai Hills
 - REONA Sushi
 - A sumo experience

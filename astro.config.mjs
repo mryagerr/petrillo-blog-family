@@ -1,24 +1,18 @@
 // @ts-check
 import { defineConfig } from "astro/config";
 import mdx from "@astrojs/mdx";
-import sitemap from "@astrojs/sitemap";
 
 import cloudflare from "@astrojs/cloudflare";
 
 // https://astro.build/config
 export default defineConfig({
-	// IMPORTANT: set this to the real URL where the site is deployed (e.g.
+	// Set this to the real URL where the site is deployed (e.g.
 	// "https://petrillo-blog-family.<account>.workers.dev" or a custom domain).
-	// Pages are prerendered to static HTML, so this value is baked into the
-	// absolute og:image / og:url / canonical links used for chat + social link
-	// previews. While it's left as example.com, those previews will point at the
-	// wrong host and the hero image will NOT show when you paste a URL in a chat.
+	// The HTML pages and RSS render on each visit and build their absolute links
+	// (canonical, og:image, og:url) from the live request, so link previews work
+	// even while this is a placeholder. Only build-time output would use it.
 	site: "https://example.com",
-	integrations: [
-		mdx(),
-		// /library is an unlisted, noindex page — keep it out of the sitemap.
-		sitemap({ filter: (page) => !new URL(page).pathname.startsWith("/library") }),
-	],
+	integrations: [mdx()],
 	adapter: cloudflare({
 		platformProxy: {
 			enabled: true,

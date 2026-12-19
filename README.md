@@ -33,10 +33,10 @@ everything else is optional and the card adjusts automatically.
 title: "Summer BBQ"
 description: "A casual afternoon in the park — burgers, games, and cousins."
 type: "gathering"          # birthday | holiday | wedding | reunion | gathering | memorial | celebration
-pubDate: "Jul 22 2026"     # when you posted it
-eventDate: "Aug 15 2026"   # the day it happens (omit or set tbd: true if undecided)
-endDate: "Aug 15 2026"     # optional — only for multi-day events
-startTime: "12:00 PM"      # optional — omit for an all-day event
+pubDate: 2026-07-22        # when you posted it (always write dates as YYYY-MM-DD)
+eventDate: 2026-08-15      # the day it happens (omit or set tbd: true if undecided)
+endDate: 2026-08-15        # optional — only for multi-day events
+startTime: "12:00 PM"      # optional — omit for an all-day event (time in SITE_TIMEZONE)
 endTime: "4:00 PM"         # optional — calendars assume 2 hours without it
 locationName: "Riverside Park Pavilion"
 locationCity: "Springfield, IL"
@@ -65,6 +65,18 @@ whatever you like. This body shows on the event's own page.
 **Upcoming vs. Past is automatic.** Events are sorted by `eventDate` (or `endDate`
 for multi-day events). Anything today or later is Upcoming; anything in the past
 moves to Past. Undated / `tbd` events stay in Upcoming and read "Date TBD".
+The homepage and event pages are rendered on each visit, so an event moves to
+Past at midnight in `SITE_TIMEZONE` (set in `src/consts.ts`) — no redeploy needed.
+
+**Times and time zones.** `startTime` / `endTime` are read as local time in
+`SITE_TIMEZONE`. Calendar files and Google Calendar links convert them, so a
+4:00 PM Pacific party shows as 7:00 PM for a relative in New York.
+
+**Dates:** write them as `YYYY-MM-DD` (e.g. `2026-12-31`). Other formats such as
+`"Dec 31 2026"` can shift by a day depending on where the site is built.
+
+**Drafts:** `draft: true` hides an event everywhere — homepage, its own page
+(404), its `.ics` file, the calendar feed, and RSS.
 
 ### Site-wide settings
 
@@ -126,10 +138,10 @@ etc., those apps fetch the page and show a preview card with a title, descriptio
 and image. This site already emits the tags for that (`src/components/BaseHead.astro`).
 Two things make the image actually appear:
 
-1. **Set your real domain** in `astro.config.mjs` (`site:`). Pages are prerendered
-   to static HTML, so the preview image link is baked in at build time. While it's
-   left as `https://example.com`, the preview points at the wrong host and no image
-   shows. Set it to your deployed URL and redeploy.
+1. **Pages render on each visit**, so the preview links (`og:image`, `og:url`,
+   canonical) are built from whatever host served the page — nothing to configure.
+   Still set `site:` in `astro.config.mjs` to your real domain for tidiness; it's
+   only used for build-time output.
 2. **Use a PNG/JPG image, not an SVG.** Preview scrapers don't render SVG. The
    bundled preview card `public/event-preview.png` (1200×630) is used by default,
    and any event whose `heroImage` is an `.svg` automatically falls back to it for
@@ -138,6 +150,10 @@ Two things make the image actually appear:
 
 Note: in **gated** mode the preview scraper can't get past the access gate, so
 private links won't show a preview — that's expected.
+
+Every page carries `<meta name="robots" content="noindex, nofollow">`, which keeps
+it out of Google and other search engines without affecting chat previews. There
+is deliberately no sitemap.
 
 After changing the domain or an image, use Facebook's
 [Sharing Debugger](https://developers.facebook.com/tools/debug/) to re-scrape the
@@ -158,7 +174,12 @@ or exposes individuals on the open web.
 - Personal phone numbers and personal emails — route responses through
   `rsvpUrl` (a form) or the shared `CONTACT_URL` alias in `src/consts.ts`.
 - Last names of minors; children's schools, grades, or routines.
-- Anyone's full date of birth ("80th" is fine; "born 03/14/1945" is not).
+- Anyone's full date of birth ("80th" is fine; "born 03/14/1945" is not). Watch
+  for combinations: a full name, a milestone age, and a dated "birthday dinner"
+  together give away a birth date just as well.
+- Full names in URLs — the file name becomes the URL, so name files after the
+  event ("michaels-40th-birthday-trip"), not the person's full name.
+- Placeholder text — remove any `[PLACEHOLDER …]` notes before publishing.
 - Financial/account info (a gift-registry **link** is fine).
 - Health, medical, or other sensitive context.
 - Photo metadata — **strip EXIF** from images before adding them to
