@@ -12,6 +12,7 @@ import { SITE_TITLE } from "../consts";
 			<a href="/#upcoming">Upcoming</a>
 			<a href="/#past">Past</a>
 			<a href="/calendar.ics" class="subscribe">Subscribe</a>
+			<a href="/library/" class="library" aria-label="Movie Library"><span class="long">Movie Library</span><span class="short" aria-hidden="true">Movies</span></a>
 		</div>
 	</nav>
 </header>
@@ -44,6 +45,7 @@ import { SITE_TITLE } from "../consts";
 	}
 	.links {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 0.3rem;
 	}
 	.links a {
@@ -60,10 +62,26 @@ import { SITE_TITLE } from "../consts";
 	.links a.subscribe {
 		color: var(--accent-dark);
 	}
+	.links a .short {
+		display: none;
+	}
 	@media (max-width: 480px) {
+		header {
+			padding: 0 1em;
+		}
+		.links {
+			gap: 0;
+		}
 		.links a {
-			padding: 0.6em 0.5em;
+			padding: 0.6em 0.45em;
 			font-size: 0.95rem;
+		}
+		/* Keep all four links on one row on phones. */
+		.links a .long {
+			display: none;
+		}
+		.links a .short {
+			display: inline;
 		}
 	}
 </style>
