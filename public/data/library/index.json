@@ -3,8 +3,8 @@
  "schemaVersion": 1,
  "servers": [
   {
-   "id": "mryagerr",
-   "name": "mryagerr",
+   "id": "mine",
+   "name": "My collection",
    "mine": true,
    "libraries": [
     {
@@ -28,13 +28,13 @@
      "titles": 57,
      "episodes": 6011,
      "tracks": 0,
-     "sizeGb": 3936.0
+     "sizeGb": 3936
     }
    ]
   },
   {
-   "id": "k-dog-s-plex-server",
-   "name": "K-Dog's Plex Server",
+   "id": "friend-a",
+   "name": "Friend A",
    "mine": false,
    "libraries": [
     {
@@ -64,8 +64,8 @@
    ]
   },
   {
-   "id": "keymasters",
-   "name": "Keymasters",
+   "id": "friend-b",
+   "name": "Friend B",
    "mine": false,
    "libraries": [
     {
@@ -107,6 +107,6 @@
   "tracks": 3954
  },
  "files": {
-  "titles": "/data/plex/titles.json"
+  "titles": "/data/library/titles.json"
  }
 }
