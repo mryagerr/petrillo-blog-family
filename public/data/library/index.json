@@ -1,0 +1,52 @@
+{
+ "generatedAt": "2026-12-19 15:39 UTC",
+ "schemaVersion": 2,
+ "totals": {
+  "uniqueTitles": 4116,
+  "byKind": {
+   "movie": 3275,
+   "show": 731,
+   "artist": 110
+  },
+  "episodes": 38469,
+  "tracks": 3954,
+  "sizeGb": 77530.6
+ },
+ "libraries": [
+  {
+   "name": "Anime",
+   "type": "show",
+   "titles": 181,
+   "episodes": 4650,
+   "sizeGb": 5177.5
+  },
+  {
+   "name": "Movies",
+   "type": "movie",
+   "titles": 3168,
+   "sizeGb": 30734.5
+  },
+  {
+   "name": "Music",
+   "type": "artist",
+   "titles": 110,
+   "tracks": 3954
+  },
+  {
+   "name": "Stand Up Comedy",
+   "type": "movie",
+   "titles": 107,
+   "sizeGb": 119.2
+  },
+  {
+   "name": "TV Shows",
+   "type": "show",
+   "titles": 564,
+   "episodes": 33819,
+   "sizeGb": 41499.4
+  }
+ ],
+ "files": {
+  "titles": "/data/library/titles.json"
+ }
+}
