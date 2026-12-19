@@ -1,6 +1,12 @@
 ---
-// Plex Library — /plex
-// Browse and search what's on the family's Plex servers.
+// Movie Library — /library
+// Browse and search the family's movie library and friends' collections.
+//
+// Naming: the page never shows the media software's name or any server's real
+// name or id. Servers appear as "Mine", "Friend A", "Friend B"… via
+// aliasServers() in src/lib/library.ts, and the browser re-keys titles.json to
+// those aliases before rendering. (The raw JSON files under /data/ still carry
+// the real ids; the page just doesn't repeat them.)
 //
 // Data: public/data/plex/ (generated outside this repo — don't hand-edit).
 //   index.json  is read here at build time, so the summary renders without JS.
@@ -15,9 +21,10 @@ import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import rawIndex from "../../public/data/plex/index.json";
 import {
-	type PlexIndex,
+	type CatalogIndex,
 	KIND_LABELS,
 	RESOLUTION_LABELS,
+	aliasServers,
 	SORT_LABELS,
 	WHERE_LABELS,
 	formatCount,
@@ -25,27 +32,25 @@ import {
 	generatedAtIso,
 	libraryNames,
 	serverTotalGb,
-} from "../lib/plex";
+} from "../lib/library";
 
-const index = rawIndex as PlexIndex;
+const index = rawIndex as CatalogIndex;
 const titlesUrl = index.files?.titles ?? "/data/plex/titles.json";
-const mine = index.servers.find((s) => s.mine);
-const friends = index.servers.filter((s) => !s.mine);
+const aliases = aliasServers(index);
+const hasMine = aliases.some((a) => a.mine);
+const friends = aliases.filter((a) => !a.mine);
 const libraries = libraryNames(index);
 const updatedIso = generatedAtIso(index.generatedAt);
 
-// Passed to the client script (it can't import this JSON without bundling it).
+// Passed to the client script. Only aliases and labels, never real ids/names;
+// the client fetches index.json itself to map real ids to these aliases.
 const clientConfig = {
 	titlesUrl,
-	servers: index.servers.map((s, i) => ({
-		id: s.id,
-		name: s.name,
-		mine: s.mine,
-		color: i % 4,
-	})),
+	indexUrl: "/data/plex/index.json",
+	servers: aliases.map(({ id, label, mine, color }) => ({ id, label, mine, color })),
 };
-const colorOf = (id: string) =>
-	index.servers.findIndex((s) => s.id === id) % 4;
+// Server cards, in index.json order, paired with their alias.
+const serverCards = index.servers.map((s, i) => ({ server: s, alias: aliases[i]! }));
 
 const t = index.totals;
 const totals = [
@@ -55,7 +60,7 @@ const totals = [
 	{ label: "Artists", value: t.byKind.artist },
 	{ label: "Episodes", value: t.episodes },
 	{ label: "Tracks", value: t.tracks },
-	{ label: "On every server", value: t.onAllServers },
+	{ label: "In every collection", value: t.onAllServers },
 ];
 
 const presetHref = (serverId?: string) => {
@@ -64,8 +69,8 @@ const presetHref = (serverId?: string) => {
 	return `?${p.toString()}#browse`;
 };
 
-const PAGE_TITLE = "Plex Library";
-const PAGE_DESCRIPTION = "Browse and search what's on the family's Plex servers.";
+const PAGE_TITLE = "Movie Library";
+const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 ---
 
 <!doctype html>
@@ -77,14 +82,14 @@ const PAGE_DESCRIPTION = "Browse and search what's on the family's Plex servers.
 	<body>
 		<Header />
 		<main
-			class="plex"
-			id="plex-root"
+			class="library"
+			id="library-root"
 			data-config={JSON.stringify(clientConfig)}
 		>
-			<h1 class="page-title">Plex Library</h1>
+			<h1 class="page-title">Movie Library</h1>
 			<p class="intro">
-				Everything on the family's Plex servers in one place. Search it,
-				filter it, and see what's on a friend's server that isn't on ours yet.
+				Our movies, shows and music — plus what friends have — in one place.
+				Search it, filter it, and see what a friend has that we don't yet.
 			</p>
 			<p class="updated">
 				Updated{" "}
@@ -110,22 +115,22 @@ const PAGE_DESCRIPTION = "Browse and search what's on the family's Plex servers.
 			</section>
 
 			<section aria-labelledby="servers-heading" class="block">
-				<h2 id="servers-heading" class="section-heading">Servers</h2>
+				<h2 id="servers-heading" class="section-heading">Collections</h2>
 				<div class="server-cards">
 					{
-						index.servers.map((s) => {
+						serverCards.map(({ server: s, alias }) => {
 							const total = serverTotalGb(s);
 							return (
-								<article class:list={["server-card", { mine: s.mine }]}>
+								<article class:list={["server-card", { mine: alias.mine }]}>
 									<header class="server-card-head">
 										<h3>
 											<span
-												class={`dot c${colorOf(s.id)}`}
+												class={`dot c${alias.color}`}
 												aria-hidden="true"
 											/>
-											{s.name}
+											{alias.mine ? "My collection" : alias.label}
 										</h3>
-										{s.mine && <span class="mine-badge">Mine</span>}
+										{alias.mine && <span class="mine-badge">Mine</span>}
 									</header>
 									<ul class="libs">
 										{s.libraries.map((l) => (
@@ -152,27 +157,27 @@ const PAGE_DESCRIPTION = "Browse and search what's on the family's Plex servers.
 			</section>
 
 			{
-				mine && friends.length > 0 && (
+				hasMine && friends.length > 0 && (
 					<section aria-labelledby="theirs-heading" class="block theirs">
 						<h2 id="theirs-heading" class="section-heading">
 							What they have that I don't
 						</h2>
 						<p>
-							Titles on a friend's server that aren't on {mine.name}, newest
-							first. Pick a server:
+							Titles in a friend's collection that aren't in mine, newest
+							first. Pick a friend:
 						</p>
 						<ul class="preset-links">
 							<li>
 								<a href={presetHref()} data-preset="">
-									All friends' servers
+									All friends
 									<span class="preset-count" data-preset-count="" />
 								</a>
 							</li>
 							{friends.map((s) => (
 								<li>
 									<a href={presetHref(s.id)} data-preset={s.id}>
-										<span class={`dot c${colorOf(s.id)}`} aria-hidden="true" />
-										{s.name}
+										<span class={`dot c${s.color}`} aria-hidden="true" />
+										{s.label}
 										<span class="preset-count" data-preset-count={s.id} />
 									</a>
 								</li>
@@ -192,7 +197,7 @@ const PAGE_DESCRIPTION = "Browse and search what's on the family's Plex servers.
 					</p>
 				</noscript>
 
-				<form id="plex-filters" class="filters" role="search" aria-label="Filter titles">
+				<form id="library-filters" class="filters" role="search" aria-label="Filter titles">
 					<div class="field field-search">
 						<label for="f-q">Search titles</label>
 						<input
@@ -291,14 +296,13 @@ const PAGE_DESCRIPTION = "Browse and search what's on the family's Plex servers.
 					</div>
 
 					<fieldset class="field servers">
-						<legend>Servers <span class="hint">(none ticked = all)</span></legend>
+						<legend>Collections <span class="hint">(none ticked = all)</span></legend>
 						{
-							index.servers.map((s) => (
+							aliases.map((s) => (
 								<label class="check">
 									<input type="checkbox" name="servers" value={s.id} />
-									<span class={`dot c${colorOf(s.id)}`} aria-hidden="true" />
-									{s.name}
-									{s.mine && <span class="mine-badge small">Mine</span>}
+									<span class={`dot c${s.color}`} aria-hidden="true" />
+									{s.label}
 								</label>
 							))
 						}
@@ -312,10 +316,10 @@ const PAGE_DESCRIPTION = "Browse and search what's on the family's Plex servers.
 					</div>
 				</form>
 
-				<p id="plex-status" class="status" role="status" aria-live="polite">
+				<p id="library-status" class="status" role="status" aria-live="polite">
 					Loading the library…
 				</p>
-				<ul id="plex-results" class="results" aria-label="Matching titles"></ul>
+				<ul id="library-results" class="results" aria-label="Matching titles"></ul>
 				<div class="more-wrap">
 					<button type="button" id="load-more" class="btn" hidden>
 						Load more
@@ -327,12 +331,15 @@ const PAGE_DESCRIPTION = "Browse and search what's on the family's Plex servers.
 
 		<script>
 			import {
-				type PlexFilters,
-				type PlexTitle,
-				type PlexTitles,
+				type CatalogFilters,
+				type CatalogIndex,
+				type CatalogTitle,
+				type CatalogTitles,
 				type PreparedTitle,
 				DEFAULT_FILTERS,
 				KIND_SINGULAR,
+				aliasServers,
+				aliasTitles,
 				filterTitles,
 				filtersFromParams,
 				filtersToParams,
@@ -342,25 +349,26 @@ const PAGE_DESCRIPTION = "Browse and search what's on the family's Plex servers.
 				prepareTitles,
 				resolutionLabel,
 				sortTitles,
-			} from "../lib/plex";
+			} from "../lib/library";
 
 			interface ClientServer {
 				id: string;
-				name: string;
+				label: string;
 				mine: boolean;
 				color: number;
 			}
 			interface ClientConfig {
 				titlesUrl: string;
+				indexUrl: string;
 				servers: ClientServer[];
 			}
 
 			const PAGE_SIZE = 50;
 
-			const root = document.getElementById("plex-root");
-			const form = document.getElementById("plex-filters") as HTMLFormElement | null;
-			const statusEl = document.getElementById("plex-status");
-			const list = document.getElementById("plex-results");
+			const root = document.getElementById("library-root");
+			const form = document.getElementById("library-filters") as HTMLFormElement | null;
+			const statusEl = document.getElementById("library-status");
+			const list = document.getElementById("library-results");
 			const moreBtn = document.getElementById("load-more") as HTMLButtonElement | null;
 			const copyBtn = document.getElementById("copy-link") as HTMLButtonElement | null;
 
@@ -400,7 +408,7 @@ const PAGE_DESCRIPTION = "Browse and search what's on the family's Plex servers.
 				}
 
 				// --- form <-> filters -------------------------------------------
-				function readForm(): PlexFilters {
+				function readForm(): CatalogFilters {
 					const fd = new FormData(form!);
 					const params = new URLSearchParams();
 					for (const key of ["q", "kind", "library", "genre", "res", "where", "sort", "from", "to"]) {
@@ -412,7 +420,7 @@ const PAGE_DESCRIPTION = "Browse and search what's on the family's Plex servers.
 					return filtersFromParams(params, serverIds);
 				}
 
-				function writeForm(f: PlexFilters) {
+				function writeForm(f: CatalogFilters) {
 					const set = (name: string, value: string) => {
 						const input = field<HTMLInputElement | HTMLSelectElement>(name);
 						if (!input) return;
@@ -437,7 +445,7 @@ const PAGE_DESCRIPTION = "Browse and search what's on the family's Plex servers.
 					});
 				}
 
-				function urlFor(f: PlexFilters): string {
+				function urlFor(f: CatalogFilters): string {
 					const qs = filtersToParams(f).toString();
 					return `${location.pathname}${qs ? `?${qs}` : ""}${location.hash}`;
 				}
@@ -446,17 +454,17 @@ const PAGE_DESCRIPTION = "Browse and search what's on the family's Plex servers.
 				function serverBadge(id: string, small = false): HTMLElement {
 					const s = byId.get(id);
 					const cls = `badge c${s?.color ?? 0}${s?.mine ? " is-mine" : ""}${small ? " small" : ""}`;
-					return el("span", { class: cls, text: s?.mine ? `${s.name} (mine)` : (s?.name ?? id) });
+					return el("span", { class: cls, text: s?.label ?? id });
 				}
 
-				function ratingText(t: PlexTitle): string {
+				function ratingText(t: CatalogTitle): string {
 					const parts: string[] = [];
 					if (t.rating !== undefined) parts.push(`Critics ${t.rating.toFixed(1)}`);
 					if (t.audienceRating !== undefined) parts.push(`Audience ${t.audienceRating.toFixed(1)}`);
 					return parts.join(" · ");
 				}
 
-				function detailsFor(t: PlexTitle): HTMLElement {
+				function detailsFor(t: CatalogTitle): HTMLElement {
 					const facts: string[] = [];
 					if (t.contentRating) facts.push(t.contentRating);
 					if (t.durationMin) facts.push(`${t.durationMin} min`);
@@ -534,7 +542,7 @@ const PAGE_DESCRIPTION = "Browse and search what's on the family's Plex servers.
 					moreBtn!.textContent = `Load ${Math.min(PAGE_SIZE, left)} more (${formatCount(left)} left)`;
 				}
 
-				function apply(f: PlexFilters) {
+				function apply(f: CatalogFilters) {
 					results = sortTitles(filterTitles(all, f, mineId, servers.length), f.sort);
 					shown = 0;
 					list!.replaceChildren();
@@ -616,13 +624,17 @@ const PAGE_DESCRIPTION = "Browse and search what's on the family's Plex servers.
 				const genreSelect = field<HTMLSelectElement>("genre");
 				if (genreSelect) genreSelect.disabled = true;
 
-				fetch(config.titlesUrl)
-					.then((r) => {
+				const getJson = <T,>(url: string) =>
+					fetch(url).then((r) => {
 						if (!r.ok) throw new Error(`HTTP ${r.status}`);
-						return r.json() as Promise<PlexTitles>;
-					})
-					.then((data) => {
-						if (!data || !Array.isArray(data.titles)) throw new Error("Unexpected data");
+						return r.json() as Promise<T>;
+					});
+				Promise.all([getJson<CatalogIndex>(config.indexUrl), getJson<CatalogTitles>(config.titlesUrl)])
+					.then(([index, raw]) => {
+						if (!index || !Array.isArray(index.servers) || !raw || !Array.isArray(raw.titles))
+							throw new Error("Unexpected data");
+						// Re-key to the neutral aliases ("mine", "friend-a"…) before use.
+						const data = { titles: aliasTitles(raw.titles, aliasServers(index)) };
 						all = prepareTitles(data.titles);
 
 						if (genreSelect) {
@@ -647,7 +659,7 @@ const PAGE_DESCRIPTION = "Browse and search what's on the family's Plex servers.
 						apply(readForm());
 					})
 					.catch((err: unknown) => {
-						console.error("Plex library failed to load", err);
+						console.error("Library failed to load", err);
 						setStatus(
 							"Sorry, the library couldn't be loaded right now. Check your connection and reload the page.",
 							"error",
@@ -662,7 +674,7 @@ const PAGE_DESCRIPTION = "Browse and search what's on the family's Plex servers.
 </html>
 
 <style>
-	main.plex {
+	main.library {
 		width: 1040px;
 	}
 	.page-title {

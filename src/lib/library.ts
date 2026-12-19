@@ -1,9 +1,13 @@
-// Types and pure helpers for the /plex library page.
+// Types and pure helpers for the /library (Movie Library) page.
 //
 // The data lives in public/data/plex/ (generated outside this repo — don't
 // hand-edit it):
-//   index.json   small summary, read at build time by src/pages/plex.astro
+//   index.json   small summary, read at build time by src/pages/library.astro
 //   titles.json  every title across every server, fetched in the browser
+//
+// The page never shows a server's real name or id: servers are shown as
+// "Mine", "Friend A", "Friend B"… (see aliasServers below), and titles are
+// re-keyed to those aliases in the browser before anything is rendered.
 //
 // Optional fields are OMITTED (not null) when empty, so every optional key
 // below is `?:` and the helpers degrade gracefully when one is missing.
@@ -14,47 +18,47 @@
 // Data shapes
 // ---------------------------------------------------------------------------
 
-export type PlexKind = "movie" | "show" | "artist";
+export type CatalogKind = "movie" | "show" | "artist";
 
-export interface PlexLibrary {
+export interface CatalogLibrary {
 	name: string;
-	type: PlexKind;
+	type: CatalogKind;
 	titles: number;
 	episodes?: number;
 	tracks?: number;
 	sizeGb?: number;
 }
 
-export interface PlexServer {
+export interface CatalogServer {
 	id: string;
 	name: string;
 	/** True for Michael's own server. */
 	mine: boolean;
-	libraries: PlexLibrary[];
+	libraries: CatalogLibrary[];
 }
 
-export interface PlexIndex {
+export interface CatalogIndex {
 	generatedAt: string;
 	schemaVersion: number;
 	totals: {
 		uniqueTitles: number;
-		byKind: Record<PlexKind, number>;
+		byKind: Record<CatalogKind, number>;
 		onAllServers: number;
 		episodes: number;
 		tracks: number;
 	};
-	servers: PlexServer[];
+	servers: CatalogServer[];
 	files?: { titles?: string };
 }
 
-export interface PlexAlbum {
+export interface CatalogAlbum {
 	title: string;
 	year?: number;
 	tracks: number;
 }
 
 /** One server's copy of a title. */
-export interface PlexCopy {
+export interface CatalogCopy {
 	library: string;
 	resolution?: string;
 	sizeGb?: number;
@@ -63,11 +67,11 @@ export interface PlexCopy {
 	episodes?: number;
 	/** ISO date (YYYY-MM-DD) the title was added to that server. */
 	added?: string;
-	albums?: PlexAlbum[];
+	albums?: CatalogAlbum[];
 }
 
-export interface PlexTitle {
-	kind: PlexKind;
+export interface CatalogTitle {
+	kind: CatalogKind;
 	title: string;
 	year?: number;
 	genres?: string[];
@@ -79,25 +83,25 @@ export interface PlexTitle {
 	released?: string;
 	/** Ids of the servers that have this title. */
 	servers: string[];
-	on: Record<string, PlexCopy>;
+	on: Record<string, CatalogCopy>;
 }
 
-export interface PlexTitles {
+export interface CatalogTitles {
 	generatedAt: string;
-	titles: PlexTitle[];
+	titles: CatalogTitle[];
 }
 
 // ---------------------------------------------------------------------------
 // Labels and formatting
 // ---------------------------------------------------------------------------
 
-export const KIND_LABELS: Record<PlexKind, string> = {
+export const KIND_LABELS: Record<CatalogKind, string> = {
 	movie: "Movies",
 	show: "Shows",
 	artist: "Music",
 };
 
-export const KIND_SINGULAR: Record<PlexKind, string> = {
+export const KIND_SINGULAR: Record<CatalogKind, string> = {
 	movie: "Movie",
 	show: "Show",
 	artist: "Artist",
@@ -164,7 +168,7 @@ export const RESOLUTION_LABELS: Record<ResolutionBucket, string> = {
 };
 
 /**
- * Plex reports "4k", "2k", "1080", "720", "576", "480" or "sd". "2k" (DCI,
+ * The data reports "4k", "2k", "1080", "720", "576", "480" or "sd". "2k" (DCI,
  * ~2048 px wide) is grouped with 1080p; 576 and 480 are SD. Unknown values
  * and missing resolutions fall in no bucket.
  */
@@ -196,9 +200,9 @@ export type SortKey = "title" | "year" | "rating" | "added" | "servers";
 
 export const WHERE_LABELS: Record<WhereFilter, string> = {
 	any: "Any",
-	"only-mine": "Only on my server",
-	"not-mine": "Not on my server",
-	everywhere: "On every server",
+	"only-mine": "Only in mine",
+	"not-mine": "Not in mine",
+	everywhere: "In every collection",
 };
 
 export const SORT_LABELS: Record<SortKey, string> = {
@@ -206,12 +210,12 @@ export const SORT_LABELS: Record<SortKey, string> = {
 	year: "Year (newest first)",
 	rating: "Rating (highest first)",
 	added: "Recently added",
-	servers: "Number of servers",
+	servers: "Number of collections",
 };
 
-export interface PlexFilters {
+export interface CatalogFilters {
 	q: string;
-	kind: PlexKind | "";
+	kind: CatalogKind | "";
 	/** Server ids; empty means all servers. */
 	servers: string[];
 	library: string;
@@ -223,7 +227,7 @@ export interface PlexFilters {
 	sort: SortKey;
 }
 
-export const DEFAULT_FILTERS: PlexFilters = {
+export const DEFAULT_FILTERS: CatalogFilters = {
 	q: "",
 	kind: "",
 	servers: [],
@@ -249,7 +253,7 @@ function parseYear(v: string | null): number | undefined {
 export function filtersFromParams(
 	params: URLSearchParams,
 	knownServerIds: readonly string[],
-): PlexFilters {
+): CatalogFilters {
 	const kind = params.get("kind") ?? "";
 	const res = params.get("res") ?? "";
 	const where = params.get("where") ?? "";
@@ -259,7 +263,7 @@ export function filtersFromParams(
 		.filter((id) => knownServerIds.includes(id));
 	return {
 		q: params.get("q") ?? "",
-		kind: KINDS.includes(kind) ? (kind as PlexKind) : "",
+		kind: KINDS.includes(kind) ? (kind as CatalogKind) : "",
 		servers: [...new Set(servers)],
 		library: params.get("library") ?? "",
 		genre: params.get("genre") ?? "",
@@ -272,7 +276,7 @@ export function filtersFromParams(
 }
 
 /** Writes only the non-default filters, so shared links stay short. */
-export function filtersToParams(f: PlexFilters): URLSearchParams {
+export function filtersToParams(f: CatalogFilters): URLSearchParams {
 	const p = new URLSearchParams();
 	if (f.q.trim()) p.set("q", f.q.trim());
 	if (f.kind) p.set("kind", f.kind);
@@ -292,7 +296,7 @@ export function filtersToParams(f: PlexFilters): URLSearchParams {
 // ---------------------------------------------------------------------------
 
 export interface PreparedTitle {
-	t: PlexTitle;
+	t: CatalogTitle;
 	search: string;
 	sortKey: string;
 	/** Newest `added` date across servers (ISO string, "" if none). */
@@ -301,7 +305,7 @@ export interface PreparedTitle {
 	score?: number;
 }
 
-export function prepareTitles(titles: readonly PlexTitle[]): PreparedTitle[] {
+export function prepareTitles(titles: readonly CatalogTitle[]): PreparedTitle[] {
 	return titles.map((t) => {
 		let latestAdded = "";
 		for (const id of t.servers) {
@@ -319,11 +323,11 @@ export function prepareTitles(titles: readonly PlexTitle[]): PreparedTitle[] {
 }
 
 /** The copies a filter should look at: those on the selected servers (or all). */
-function relevantCopies(t: PlexTitle, servers: readonly string[]): PlexCopy[] {
+function relevantCopies(t: CatalogTitle, servers: readonly string[]): CatalogCopy[] {
 	const ids = servers.length
 		? t.servers.filter((id) => servers.includes(id))
 		: t.servers;
-	const out: PlexCopy[] = [];
+	const out: CatalogCopy[] = [];
 	for (const id of ids) {
 		const copy = t.on[id];
 		if (copy) out.push(copy);
@@ -339,7 +343,7 @@ function relevantCopies(t: PlexTitle, servers: readonly string[]): PlexCopy[] {
  */
 export function matchesFilters(
 	p: PreparedTitle,
-	f: PlexFilters,
+	f: CatalogFilters,
 	ctx: { mineId: string | undefined; serverCount: number; query: string },
 ): boolean {
 	const t = p.t;
@@ -374,7 +378,7 @@ export function matchesFilters(
 
 export function filterTitles(
 	all: readonly PreparedTitle[],
-	f: PlexFilters,
+	f: CatalogFilters,
 	mineId: string | undefined,
 	serverCount: number,
 ): PreparedTitle[] {
@@ -416,7 +420,7 @@ export function sortTitles(
 
 /** Genres with how many titles carry each, most common first. */
 export function genreCounts(
-	titles: readonly PlexTitle[],
+	titles: readonly CatalogTitle[],
 ): { genre: string; count: number }[] {
 	const counts = new Map<string, number>();
 	for (const t of titles)
@@ -427,7 +431,7 @@ export function genreCounts(
 }
 
 export function yearBounds(
-	titles: readonly PlexTitle[],
+	titles: readonly CatalogTitle[],
 ): { min: number; max: number } | undefined {
 	let min = Infinity;
 	let max = -Infinity;
@@ -440,13 +444,13 @@ export function yearBounds(
 }
 
 /** Distinct library names across all servers, alphabetical. */
-export function libraryNames(index: PlexIndex): string[] {
+export function libraryNames(index: CatalogIndex): string[] {
 	const names = new Set<string>();
 	for (const s of index.servers) for (const l of s.libraries) names.add(l.name);
 	return [...names].sort((a, b) => a.localeCompare(b));
 }
 
-export function serverTotalGb(s: PlexServer): number | undefined {
+export function serverTotalGb(s: CatalogServer): number | undefined {
 	let total = 0;
 	let any = false;
 	for (const l of s.libraries) {
@@ -456,4 +460,64 @@ export function serverTotalGb(s: PlexServer): number | undefined {
 		}
 	}
 	return any ? total : undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Anonymous server aliases
+// ---------------------------------------------------------------------------
+
+export interface ServerAlias {
+	/** Real id from the data. Used only to re-key data; never rendered. */
+	realId: string;
+	/** Neutral id used in the page, its URLs and its markup ("mine", "friend-a"). */
+	id: string;
+	/** Display label ("Mine", "Friend A"). */
+	label: string;
+	mine: boolean;
+	/** Index into the page's badge colors. */
+	color: number;
+}
+
+/**
+ * Deterministic aliases in index.json order: the server marked `mine` is
+ * "Mine", the others are "Friend A", "Friend B", … Build time and the browser
+ * both call this on the same index.json, so they agree.
+ */
+export function aliasServers(index: CatalogIndex): ServerAlias[] {
+	let friend = 0;
+	return index.servers.map((s, i) => {
+		if (s.mine) {
+			return { realId: s.id, id: "mine", label: "Mine", mine: true, color: i % 4 };
+		}
+		const n = friend++;
+		const letter =
+			n < 26 ? String.fromCharCode(65 + n) : String(n + 1);
+		return {
+			realId: s.id,
+			id: `friend-${letter.toLowerCase()}`,
+			label: `Friend ${letter}`,
+			mine: false,
+			color: i % 4,
+		};
+	});
+}
+
+/** Returns copies of the titles with server ids replaced by their aliases. */
+export function aliasTitles(
+	titles: readonly CatalogTitle[],
+	aliases: readonly ServerAlias[],
+): CatalogTitle[] {
+	const map = new Map(aliases.map((a) => [a.realId, a.id]));
+	return titles.map((t) => {
+		const on: Record<string, CatalogCopy> = {};
+		const servers: string[] = [];
+		for (const realId of t.servers) {
+			const id = map.get(realId);
+			if (!id) continue;
+			servers.push(id);
+			const copy = t.on[realId];
+			if (copy) on[id] = copy;
+		}
+		return { ...t, servers, on };
+	});
 }

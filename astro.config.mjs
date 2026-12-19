@@ -16,8 +16,8 @@ export default defineConfig({
 	site: "https://example.com",
 	integrations: [
 		mdx(),
-		// /plex is an unlisted, noindex page — keep it out of the sitemap.
-		sitemap({ filter: (page) => !new URL(page).pathname.startsWith("/plex") }),
+		// /library is an unlisted, noindex page — keep it out of the sitemap.
+		sitemap({ filter: (page) => !new URL(page).pathname.startsWith("/library") }),
 	],
 	adapter: cloudflare({
 		platformProxy: {
