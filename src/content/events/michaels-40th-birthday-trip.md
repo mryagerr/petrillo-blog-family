@@ -106,6 +106,21 @@ The last leg — pack up, take one more look at the Strip, and point the car hom
 
 An evening stroll down the Las Vegas Strip to take in the lights, the fountains,
 and the sheer spectacle of it all. Easy, free, and good for every age.
+Grown-ups: here's [how to make a Vegas road soda](#vegas-road-soda) to carry along.
+
+### Vegas road soda
+
+For the adults — the Strip lets you stroll with a drink, and a big insulated
+tumbler (Stanley-style, with a lid and straw) keeps it cold in the desert heat.
+Pedialyte does the hydrating while you walk.
+
+1. Fill the tumbler about halfway with ice.
+2. Add a shot or two of your favorite booze — vodka, tequila, and rum all work.
+3. Top it up with Pedialyte (any flavor; lemon-lime and berry are easy matches).
+4. Squeeze in some lime if you have it, pop the lid on, and go.
+
+Go easy — it's hot out, the lids hide how much you've had, and there's a lazy
+river tomorrow.
 
 ### Fremont Box Fort
 
@@ -194,6 +209,7 @@ essentials:
   the lazy rivers and tubing.
 - **Layers** — canyon mornings and evenings are cool even when afternoons are hot.
 - **Reusable water bottle** — stay ahead of the heat; refill stations are around.
+- **A big lidded tumbler** (grown-ups) — for a [Vegas road soda](#vegas-road-soda) on the Strip.
 - **Swimsuits** — you'll want more than one with this many pool days.
 - **A dry bag or ziplocks** — keep phones and keys dry on the river.
 - **Comfortable hiking shoes/socks** — for the trails around Zion.
