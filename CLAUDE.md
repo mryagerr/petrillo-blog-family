@@ -7,9 +7,10 @@ Guidance for AI assistants working in this repository.
 A small, warm, mobile-first **family events website** for the Petrillo family —
 upcoming and past gatherings shown as cards, with add-to-calendar buttons, a
 countdown, and a subscribable calendar feed. No accounts, no database: every
-event is a Markdown (`.md` / `.mdx`) file. Built with **Astro** (static output,
-with the MDX and sitemap integrations) and deployed on **Cloudflare Workers**
-via the `@astrojs/cloudflare` adapter.
+event is a Markdown (`.md` / `.mdx`) file. Built with **Astro** (MDX integration)
+and deployed on **Cloudflare Workers** via the `@astrojs/cloudflare` adapter.
+The HTML pages and RSS render on demand in the Worker (`prerender = false`); the
+`.ics` files are prerendered at build time.
 
 `README.md` is the human-facing guide and is authoritative for editorial
 workflow; this file focuses on what an AI assistant needs to work safely and
@@ -57,13 +58,22 @@ public/                   # images and fonts; event photos go here
 ```
 
 Key flows:
-- **Upcoming vs. Past is computed, never set by hand.** `getSortedEvents()` in
-  `src/lib/events.ts` splits events by `endDate ?? eventDate` vs. today. Undated
+- **Upcoming vs. Past is computed, never set by hand.** `getSortedEvents()` /
+  `isPastEvent()` in `src/lib/events.ts` split events by `endDate ?? eventDate`
+  vs. today, where "today" is the calendar date in `SITE_TIMEZONE` (`consts.ts`).
+  `index.astro` and `events/[...slug].astro` render per request so this stays
+  current without a redeploy — don't switch them back to prerendering. Undated
   / `tbd` events stay in Upcoming and render "Date TBD". Don't add a status field.
+- **Times are wall-clock in `SITE_TIMEZONE`.** Frontmatter dates are midnight
+  UTC of the calendar day (write them `YYYY-MM-DD`). `eventStartInstant()` and the
+  `.ics` / Google output convert `startTime`/`endTime` to exact UTC instants;
+  format dates with `timeZone: "UTC"` so the day never shifts.
 - **Calendar output is generated** from event frontmatter — never hand-edit
   `.ics`. All the date/time parsing, RFC 5545 line-folding, and Google Calendar
   link building lives in `src/lib/events.ts`.
-- **`draft: true`** hides an event everywhere (list, RSS) without deleting it.
+- **`draft: true`** hides an event everywhere (list, its page → 404, its .ics,
+  the feed, RSS). Look events up with `getPublishedEvents()` /
+  `getPublishedEvent()`, never raw `getCollection("events")`, or drafts leak.
 
 ## Two conventions that must not be broken
 
@@ -113,11 +123,16 @@ etc. are fine).
 
 ## Other notes
 
-- **Set the real domain** in `astro.config.mjs` (`site:`). It's still
-  `https://example.com`; until it's the deployed URL, social/chat link-preview
-  images point at the wrong host. Link-preview scrapers don't render SVG, so
-  social images must be PNG/JPG — `BaseHead.astro` falls back to
-  `public/event-preview.png` for any SVG `heroImage`.
+- **Absolute URLs come from the live request.** `BaseHead.astro` builds
+  canonical / `og:url` / `og:image` from `Astro.url`, which is only the real host
+  on on-demand pages — keep HTML pages `prerender = false`. `site:` in
+  `astro.config.mjs` is still the `https://example.com` placeholder. Link-preview
+  scrapers don't render SVG, so social images must be PNG/JPG — `BaseHead.astro`
+  falls back to `public/event-preview.png` for any SVG `heroImage`.
+- **Every page is `noindex`** (in `BaseHead.astro`) and there is no sitemap, on
+  purpose: it's a family site. Don't add a sitemap or remove the tag.
+- **The GitHub repo is public.** Anything committed — including content later
+  removed from the site — stays readable in git history.
 - Styling is plain scoped CSS in each `.astro` file plus `src/styles/global.css`;
   colors come from CSS custom properties (`--accent`, `--gray-*`). No CSS
   framework, no client JS framework — the only client-side script is the

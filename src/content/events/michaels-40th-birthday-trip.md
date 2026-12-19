@@ -2,9 +2,9 @@
 title: "Michael's 40th Birthday Trip"
 description: "Ten days of desert adventures for Michael's 40th — lazy rivers on the Strip, canyon hikes in Zion, and time together as a family. Everyone's welcome to join for part or all of it."
 type: "birthday"
-pubDate: "Jul 22 2026"
-eventDate: "Jun 15 2027"
-endDate: "Jun 25 2027"
+pubDate: 2026-07-22
+eventDate: 2027-06-15
+endDate: 2027-06-25
 locationName: "Las Vegas & Zion National Park"
 locationCity: "Nevada & Utah"
 host: "Michael"
@@ -47,9 +47,9 @@ the leg that works for you.
 | --- | --- | --- |
 | Sat, Jun 19 | [Drive to Zion](#drive-to-zion) | [Free evening](#free-evening) |
 | Sun, Jun 20 | [Hike The Narrows](#hike-the-narrows) | [Stargazing](#stargazing) |
-| Mon, Jun 21 | [Tubing](#tubing) | [Birthday dinner](#june-21-birthday-dinner) |
+| Mon, Jun 21 | [Tubing](#tubing) | [Big group dinner](#big-group-dinner-in-zion) |
 
-#### June 21 Birthday Dinner
+#### Big Group Dinner in Zion
 
 TBD — most likely at **Desert Pearl**, with a focus on relaxing by the pool.
 

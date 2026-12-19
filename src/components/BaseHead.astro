@@ -11,7 +11,12 @@ interface Props {
 	image?: string;
 }
 
-const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+// Pages render on each visit, so Astro.url is the live request URL. Build
+// every absolute link from it (not from `site` in astro.config.mjs) so link
+// previews point at whatever host actually served the page. Query strings are
+// dropped so the canonical / og:url stay clean.
+const pageURL = new URL(Astro.url.pathname, Astro.url.origin);
+const canonicalURL = pageURL;
 
 // Link-preview scrapers (iMessage, WhatsApp, Slack, Discord, X, Facebook,
 // LinkedIn, Signal…) do NOT render SVG, so the social image must be a PNG/JPG.
@@ -25,10 +30,8 @@ const socialImage = rawImage.startsWith('http')
 		: rawImage;
 
 const { title, description } = Astro.props;
-// Absolute URL — scrapers require the og:image to be fully-qualified. Resolve
-// against the live request URL (Astro.url) so this works on the real deployed
-// host even while `site` in astro.config.mjs is still a placeholder.
-const imageURL = new URL(socialImage, Astro.url);
+// Absolute URL — scrapers require the og:image to be fully-qualified.
+const imageURL = new URL(socialImage, pageURL);
 // We only know the exact dimensions/type of our bundled preview image. Emit the
 // size hints (which help cards render instantly) only when we're serving it; for
 // a custom hero photo of unknown size, let scrapers measure it themselves.
@@ -40,6 +43,10 @@ const isKnownPreview = socialImage === '/event-preview.png';
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta name="generator" content={Astro.generator} />
+
+<!-- Privacy: this is a family site, not something for search engines. Keep
+     every page out of search results. (Chat link previews still work.) -->
+<meta name="robots" content="noindex, nofollow" />
 
 <!-- Font preloads -->
 <link rel="preload" href="/fonts/atkinson-regular.woff" as="font" type="font/woff" crossorigin />
@@ -56,7 +63,7 @@ const isKnownPreview = socialImage === '/event-preview.png';
 <!-- Open Graph / Facebook -->
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content={SITE_TITLE} />
-<meta property="og:url" content={Astro.url} />
+<meta property="og:url" content={pageURL} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:image" content={imageURL} />
@@ -72,7 +79,7 @@ const isKnownPreview = socialImage === '/event-preview.png';
 
 <!-- Twitter -->
 <meta property="twitter:card" content="summary_large_image" />
-<meta property="twitter:url" content={Astro.url} />
+<meta property="twitter:url" content={pageURL} />
 <meta property="twitter:title" content={title} />
 <meta property="twitter:description" content={description} />
 <meta property="twitter:image" content={imageURL} />

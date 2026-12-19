@@ -1,9 +1,13 @@
 import type { APIRoute } from "astro";
-import { getCollection } from "astro:content";
-import { buildEventICS, type EventEntry } from "../../lib/events";
+import {
+	buildEventICS,
+	getPublishedEvents,
+	type EventEntry,
+} from "../../lib/events";
 
+// One .ics file per published event (drafts are skipped).
 export async function getStaticPaths() {
-	const events = await getCollection("events");
+	const events = await getPublishedEvents();
 	return events.map((event) => ({
 		params: { slug: event.id },
 		props: { event },

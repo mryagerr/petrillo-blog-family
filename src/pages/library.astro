@@ -15,8 +15,8 @@
 //   titles.json is fetched by the browser after the page loads (too big to
 //               inline) and powers search, filters and the result list.
 //
-// Privacy: this page is marked noindex and is left out of the sitemap
-// (astro.config.mjs) and RSS. noindex only keeps it out of search engines;
+// Privacy: this page is marked noindex (like every page; the site has no
+// sitemap) and is left out of RSS. noindex only keeps it out of search engines;
 // anyone with the link can still open it.
 import { existsSync } from "node:fs";
 import BaseHead from "../components/BaseHead.astro";

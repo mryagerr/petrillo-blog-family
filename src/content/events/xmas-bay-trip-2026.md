@@ -2,9 +2,9 @@
 title: "Xmas Bay Trip — December 2026"
 description: "Nine nights up the Central Coast for Michael, Brittany, and the boys (7 and 5) — Julefest in Solvang, the Monterey Bay Aquarium, Christmas in the East Bay with the grandparents, and three nights in San Francisco. Want to meet up? See where we'll be below."
 type: "holiday"
-pubDate: "Dec 15 2026"
-eventDate: "Dec 20 2026"
-endDate: "Dec 29 2026"
+pubDate: 2026-12-15
+eventDate: 2026-12-20
+endDate: 2026-12-29
 locationName: "Solvang, Monterey, Pleasanton & San Francisco"
 locationCity: "Central Coast & Bay Area, CA"
 heroImage: "/xmas-bay-trip-2026-hero.svg"
