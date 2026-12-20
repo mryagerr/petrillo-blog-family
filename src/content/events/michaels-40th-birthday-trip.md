@@ -31,138 +31,136 @@ Michael is turning **40**, and we're celebrating with a ten-day road trip throug
 Las Vegas and Zion. Here's the plan — pool days, canyon hikes, and plenty of time
 on the lazy river.
 
-## The Itinerary
+## The Itinerary, Day by Day
 
-The trip runs in three legs — four nights on the Vegas Strip, three in Zion, then
-three more back in Vegas before the drive home. Join for the whole ten days or just
-the leg that works for you.
+Ten days in three legs: four nights on the Vegas Strip, three in Zion, then
+three more back in Vegas before the drive home. Each day has a **☀️ daytime**
+plan and a **🌙 evening** plan. Join for the whole ten days or just the leg that
+works for you.
 
-### 🎲 Las Vegas · MGM Grand — Jun 15–18
+### 🎲 Leg 1 · Las Vegas · MGM Grand — Jun 15–18
 
-| Date | Daytime | Evening |
-| --- | --- | --- |
-| Tue, Jun 15 | [Arrive & settle in](#arrive-and-settle-in) | [Walk the Strip](#walk-the-strip) |
-| Wed, Jun 16 | [Lazy river](#lazy-river) | [Fremont Box Fort](#fremont-box-fort) |
-| Thu, Jun 17 | [Lazy river](#lazy-river) | [Kid movie night; Michael will be Alan from the hangover](#kid-movie-night) |
-| Fri, Jun 18 | [Lazy river](#lazy-river) | [Dinner out](#dinner-out) |
+🏨 **Staying at:** MGM Grand (or MGM Signature) · check in Jun 15 → out Jun 19.
+See [Where to Stay](#where-to-stay).
 
-### 🏜️ Zion National Park — Jun 19–21
+#### Tue, Jun 15
 
-| Date | Daytime | Evening |
-| --- | --- | --- |
-| Sat, Jun 19 | [Drive to Zion](#drive-to-zion) | [Free evening](#free-evening) |
-| Sun, Jun 20 | [Hike The Narrows](#hike-the-narrows) | [Stargazing](#stargazing) |
-| Mon, Jun 21 | [Tubing](#tubing) | [Big group dinner](#big-group-dinner-in-zion) |
+**☀️ Arrive & settle in.** Roll into the MGM Grand, drop the bags, and ease into
+vacation mode: no agenda beyond finding the pool and grabbing a first dinner
+together.
 
-#### Big Group Dinner in Zion
+**🌙 Walk the Strip.** An evening stroll down the Las Vegas Strip to take in the
+lights, the fountains, and the sheer spectacle of it all. Easy, free, and good for
+every age. Grown-ups: here's [how to make a Vegas road soda](#vegas-road-soda) to
+carry along.
 
-TBD — most likely at **Desert Pearl**, with a focus on relaxing by the pool.
+#### Wed, Jun 16
 
-### 🌴 Mandalay Bay · Las Vegas — Jun 22–25
+**☀️ Lazy river.** The heart of the trip. The MGM Grand pool complex has a lazy
+river the kids will happily float for hours. Bring sunscreen and water shoes and
+plan to lose whole afternoons here.
 
-| Date | Daytime | Evening |
-| --- | --- | --- |
-| Tue, Jun 22 | [Drive to Mandalay Bay](#drive-to-mandalay-bay) | [Walk the Strip](#walk-the-strip) |
-| Wed, Jun 23 | [Lazy river](#lazy-river) | [Concert or fancy dinner](#concert-or-fancy-dinner) |
-| Thu, Jun 24 | [Lazy river](#lazy-river) | [Concert or dinner meet up](#concert-or-dinner-meet-up) |
-| Fri, Jun 25 | [Drive home](#drive-home) | — |
+**🌙 Fremont Box Fort.** A night over at the Fremont Street Experience: the
+light-canopy shows, street performers, and that old-school downtown Vegas energy.
 
-## Plans in Detail
+#### Thu, Jun 17
 
-A little more about each thing on the itinerary. Repeated activities (hello,
-lazy river) all point back to the same note.
+**☀️ Lazy river.** Another day floating at the MGM Grand pool.
 
-### Arrive and settle in
+**🌙 Kid movie night.** A cozy in-room movie night for the kids. Michael will be
+dressing up as Alan from *The Hangover*: expect the beard, the man-satchel, and
+the baby carrier.
 
-Roll into the MGM Grand, drop the bags, and ease into vacation mode — no agenda
-beyond finding the pool and grabbing a first dinner together.
+<figure id="kid-movie-night">
+	<img src="/photos/michael-40th/alan-hangover.png" alt="Michael dressed as Alan from The Hangover: beard, sunglasses, and a baby in a front carrier." />
+	<figcaption>Your host for kid movie night.</figcaption>
+</figure>
 
-### Lazy river
+#### Fri, Jun 18
 
-The heart of the trip. Both the MGM Grand and Mandalay Bay pool complexes have a
-lazy river the kids will happily float for hours. Bring sunscreen and water
-shoes and plan to lose whole afternoons here.
+**☀️ Lazy river.** One more pool day at the MGM Grand.
 
-### Drive to Zion
+**🌙 Dinner out.** A proper night out at a fun Vegas restaurant, somewhere with a
+bit of a scene to close out the first leg.
 
-The scenic leg out of the desert and up into red-rock country — about a
-three-hour drive from Las Vegas to Springdale, right at the park gate.
+### 🏜️ Leg 2 · Zion National Park — Jun 19–21
 
-### Hike The Narrows
+🏨 **Staying at:** Desert Pearl Inn, or any hotel in Springdale · check in
+Jun 19 → out Jun 22. See [Where to Stay](#where-to-stay) and
+[Getting Around Zion](#getting-around-zion).
 
-The signature Zion hike, wading up the Virgin River between towering canyon
-walls. Water shoes are a must; go early to beat the crowds and the midday heat.
+#### Sat, Jun 19
 
-### Tubing
+**☀️ Drive to Zion.** The scenic leg out of the desert and up into red-rock
+country: about a three-hour drive from Las Vegas to Springdale, right at the park
+gate.
 
-An easy, splashy afternoon floating the river — the low-key counterpart to The
-Narrows and a favorite with the younger crew.
+**🌙 Free evening.** Nothing planned on purpose. Rest, wander, or make your own
+fun: a built-in breather in the middle of the trip.
 
-### Drive to Mandalay Bay
+#### Sun, Jun 20
 
-Back down to Las Vegas for the wind-down leg, checking in at Mandalay Bay and its
-beach-and-wave-pool complex.
+**☀️ Hike The Narrows.** The signature Zion hike, wading up the Virgin River
+between towering canyon walls. Water shoes are a must; go early to beat the
+crowds and the midday heat, and check conditions with rangers that morning.
 
-### Drive home
+**🌙 Stargazing.** Zion's dark skies after sunset. Find a clear patch away from
+the lights, let your eyes adjust, and the Milky Way puts on a show.
 
-The last leg — pack up, take one more look at the Strip, and point the car home.
+#### Mon, Jun 21
 
-### Walk the Strip
+**☀️ Tubing.** An easy, splashy afternoon floating the river: the low-key
+counterpart to The Narrows and a favorite with the younger crew.
 
-An evening stroll down the Las Vegas Strip to take in the lights, the fountains,
-and the sheer spectacle of it all. Easy, free, and good for every age.
-Grown-ups: here's [how to make a Vegas road soda](#vegas-road-soda) to carry along.
+**🌙 Big group dinner.** The whole crew together. Place TBD: most
+likely at **Desert Pearl**, with a focus on relaxing by the pool.
 
-### Vegas road soda
+### 🌴 Leg 3 · Las Vegas · Mandalay Bay — Jun 22–25
 
-For the adults — the Strip lets you stroll with a drink, and a big insulated
+🏨 **Staying at:** Mandalay Bay · check in Jun 22 → out Jun 25. See
+[Where to Stay](#where-to-stay).
+
+#### Tue, Jun 22
+
+**☀️ Drive to Mandalay Bay.** Back down to Las Vegas for the wind-down leg,
+checking in at Mandalay Bay and its beach-and-wave-pool complex.
+
+**🌙 Walk the Strip.** Another evening out on the Strip, this time from the
+south end. [Road soda](#vegas-road-soda) optional.
+
+#### Wed, Jun 23
+
+**☀️ Lazy river.** Mandalay Bay's pool has its own lazy river, plus a wave pool
+and a sandy beach.
+
+**🌙 Concert or fancy dinner.** An adults-leaning evening: either a show or
+concert, or a nicer sit-down dinner, depending on what the group's up for.
+
+#### Thu, Jun 24
+
+**☀️ Lazy river.** The last full pool day.
+
+**🌙 Concert or dinner meet up.** Another flexible evening to gather everyone: a
+concert or a big shared dinner, whoever's in town for this stretch.
+
+#### Fri, Jun 25
+
+**☀️ Drive home.** Pack up, take one more look at the Strip, and point the car
+home.
+
+## Vegas Road Soda
+
+For the adults. The Strip lets you stroll with a drink, and a big insulated
 tumbler (Stanley-style, with a lid and straw) keeps it cold in the desert heat.
 Pedialyte does the hydrating while you walk.
 
 1. Fill the tumbler about halfway with ice.
-2. Add a shot or two of your favorite booze — vodka, tequila, and rum all work.
+2. Add a shot or two of your favorite booze: vodka, tequila, and rum all work.
 3. Top it up with Pedialyte (any flavor; lemon-lime and berry are easy matches).
 4. Squeeze in some lime if you have it, pop the lid on, and go.
 
-Go easy — it's hot out, the lids hide how much you've had, and there's a lazy
+Go easy: it's hot out, the lids hide how much you've had, and there's a lazy
 river tomorrow.
-
-### Fremont Box Fort
-
-A night over at the Fremont Street Experience — the light-canopy shows, street
-performers, and that old-school downtown Vegas energy.
-
-### Kid movie night
-
-A cozy in-room movie night for the kids. Michael will be dressing up as Alan from
-*The Hangover* — expect the beard, the man-satchel, and the baby carrier.
-
-![Michael dressed as Alan from *The Hangover* — beard, sunglasses, and a baby in a front carrier.](/photos/michael-40th/alan-hangover.png)
-
-### Dinner out
-
-A proper night out at a fun Vegas restaurant — somewhere with a bit of a scene to
-close out the first leg.
-
-### Free evening
-
-Nothing planned on purpose. Rest, wander, or make your own fun — a built-in
-breather in the middle of the trip.
-
-### Stargazing
-
-Zion's dark skies after sunset. Find a clear patch away from the lights, let your
-eyes adjust, and the Milky Way puts on a show.
-
-### Concert or fancy dinner
-
-An adults-leaning evening back in Vegas — either a show or concert, or a nicer
-sit-down dinner, depending on what the group's up for.
-
-### Concert or dinner meet up
-
-Another flexible evening to gather everyone — a concert or a big shared dinner,
-whoever's in town for this stretch.
 
 ## Where to Stay
 
