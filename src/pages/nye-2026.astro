@@ -26,6 +26,9 @@ const GREEN = "#3FBF6A";
 // ---------------------------------------------------------------------------
 // Night-sky decoration: scattered stars + four starburst fireworks.
 // Drawn in a 940 × 360 box that sits behind the heading.
+// The fireworks are animated (CSS only, see "Fireworks animation" in the
+// styles): a spark rises from the bottom, then the burst pops open and fades,
+// on a loop. Visitors who turn off motion see them standing still.
 // ---------------------------------------------------------------------------
 const SKY_W = 940;
 const SKY_H = 360;
@@ -50,13 +53,22 @@ interface Burst {
 	r: number;
 	rays: number;
 	color: string;
+	// Animation timing in seconds: when it first goes off, and how long one
+	// launch-and-burst cycle takes. Different lengths keep the show from
+	// looking like it repeats in lockstep.
+	delay: number;
+	cycle: number;
 }
 const bursts: Burst[] = [
-	{ cx: 150, cy: 80, r: 58, rays: 12, color: YELLOW }, // top left
-	{ cx: 790, cy: 92, r: 78, rays: 14, color: RED }, // top right, largest
-	{ cx: 888, cy: 238, r: 40, rays: 10, color: BLUE }, // right, smaller
-	{ cx: 64, cy: 238, r: 30, rays: 10, color: GREEN }, // left, smallest
+	{ cx: 150, cy: 80, r: 58, rays: 12, color: YELLOW, delay: 0, cycle: 3.4 }, // top left
+	{ cx: 790, cy: 92, r: 78, rays: 14, color: RED, delay: 0.9, cycle: 3.9 }, // top right, largest
+	{ cx: 888, cy: 238, r: 40, rays: 10, color: BLUE, delay: 1.7, cycle: 3.1 }, // right, smaller
+	{ cx: 64, cy: 238, r: 30, rays: 10, color: GREEN, delay: 2.4, cycle: 3.6 }, // left, smallest
 ];
+// Per-burst animation settings, passed to the CSS as custom properties.
+const burstStyle = (b: Burst) =>
+	`--delay:${b.delay}s;--cycle:${b.cycle}s;--rise:${SKY_H - b.cy + 30}px;` +
+	`transform-origin:${b.cx}px ${b.cy}px`;
 const rays = (b: Burst) =>
 	Array.from({ length: b.rays }, (_, i) => {
 		const a = (i / b.rays) * Math.PI * 2;
@@ -140,14 +152,20 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 						{stars.map((s) => <circle cx={s.x} cy={s.y} r={s.r} />)}
 					</g>
 					{bursts.map((b) => (
-						<g stroke={b.color} fill={b.color} stroke-width="3" stroke-linecap="round">
-							{rays(b).map((ray) => (
-								<>
-									<line x1={ray.x1} y1={ray.y1} x2={ray.x2} y2={ray.y2} />
-									<circle cx={ray.dx} cy={ray.dy} r="3.5" stroke="none" />
-								</>
-							))}
-						</g>
+						<>
+							<g class="rocket" style={burstStyle(b)} fill={b.color} stroke={b.color} stroke-linecap="round">
+								<line x1={b.cx} y1={b.cy + 4} x2={b.cx} y2={b.cy + 22} stroke-width="2.5" stroke-opacity="0.55" />
+								<circle cx={b.cx} cy={b.cy} r="3.5" />
+							</g>
+							<g class="burst" style={burstStyle(b)} stroke={b.color} fill={b.color} stroke-width="3" stroke-linecap="round">
+								{rays(b).map((ray) => (
+									<>
+										<line x1={ray.x1} y1={ray.y1} x2={ray.x2} y2={ray.y2} />
+										<circle cx={ray.dx} cy={ray.dy} r="3.5" stroke="none" />
+									</>
+								))}
+							</g>
+						</>
 					))}
 				</svg>
 
@@ -333,6 +351,74 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 		z-index: 0;
 		pointer-events: none;
 	}
+	/* --- Fireworks animation ---
+	   Each firework is a rising spark (.rocket) followed by its burst.
+	   Both share one cycle length (--cycle) and start time (--delay), set
+	   per firework in the frontmatter. The spark climbs for the first ~30%
+	   of the cycle; the burst then pops open, drifts down a touch and fades. */
+	.rocket {
+		opacity: 0;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.rocket,
+		.burst {
+			transform-box: view-box;
+			animation-duration: var(--cycle);
+			animation-delay: var(--delay);
+			animation-iteration-count: infinite;
+			animation-fill-mode: both;
+		}
+		.rocket {
+			animation-name: rocket-rise;
+			animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+		}
+		.burst {
+			animation-name: burst-pop;
+			animation-timing-function: ease-out;
+		}
+	}
+	@keyframes rocket-rise {
+		0% {
+			transform: translateY(var(--rise));
+			opacity: 0;
+		}
+		4% {
+			opacity: 1;
+		}
+		28% {
+			transform: translateY(0);
+			opacity: 1;
+		}
+		31%,
+		100% {
+			transform: translateY(0);
+			opacity: 0;
+		}
+	}
+	@keyframes burst-pop {
+		0%,
+		29% {
+			transform: scale(0.1);
+			opacity: 0;
+		}
+		31% {
+			transform: scale(0.25);
+			opacity: 1;
+		}
+		50% {
+			transform: scale(1);
+			opacity: 1;
+		}
+		82% {
+			transform: translateY(6px) scale(1.08);
+			opacity: 0;
+		}
+		100% {
+			transform: translateY(6px) scale(1.08);
+			opacity: 0;
+		}
+	}
+
 	.eyebrow,
 	.top h1 {
 		position: relative;
