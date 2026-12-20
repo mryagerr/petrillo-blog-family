@@ -116,6 +116,7 @@ const SAND = "#F6D9A6";
 				<ul class="tiles">
 					<li class="tile">
 						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+							<g class="bob">
 							<ellipse cx="28" cy="30" rx="16" ry="6" fill="#1E8FA6" />
 							<ellipse cx="28" cy="30" rx="20" ry="10" fill="none" stroke={CORAL} stroke-width="9" />
 							<ellipse
@@ -128,7 +129,9 @@ const SAND = "#F6D9A6";
 								stroke-width="9"
 								stroke-dasharray="8 16"
 							/>
+							</g>
 							<path
+								class="wave"
 								d="M4 48q6-5 12 0t12 0t12 0t12 0"
 								fill="none"
 								stroke={WATER}
@@ -146,7 +149,7 @@ const SAND = "#F6D9A6";
 							<rect x="8" y="22" width="9" height="28" rx="2" fill={BLUE} />
 							<rect x="20" y="10" width="11" height="40" rx="2" fill={CORAL} />
 							<rect x="34" y="16" width="14" height="34" rx="2" fill={GREEN} />
-							<g fill={YELLOW}>
+							<g class="lights" fill={YELLOW}>
 								<rect x="23" y="15" width="5" height="4" rx="1" />
 								<rect x="23" y="24" width="5" height="4" rx="1" />
 								<rect x="38" y="22" width="6" height="4" rx="1" />
@@ -163,7 +166,7 @@ const SAND = "#F6D9A6";
 						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
 							<path d="M4 50L14 8h10l-4 42z" fill={CORAL} />
 							<path d="M52 50L42 8H32l4 42z" fill="#D9573F" />
-							<path d="M20 50c3-10-2-20 3-30s9-8 10-12c1 6-4 10-6 18s4 14 3 24z" fill={WATER} />
+							<path class="shimmer" d="M20 50c3-10-2-20 3-30s9-8 10-12c1 6-4 10-6 18s4 14 3 24z" fill={WATER} />
 						</svg>
 						<div>
 							<h3>Hike The Narrows</h3>
@@ -172,10 +175,10 @@ const SAND = "#F6D9A6";
 					</li>
 					<li class="tile">
 						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
-							<path d="M4 34q6-5 12 0t12 0t12 0t12 0" fill="none" stroke={WATER} stroke-width="3.5" stroke-linecap="round" />
-							<path d="M4 44q6-5 12 0t12 0t12 0t12 0" fill="none" stroke={WATER} stroke-width="3.5" stroke-linecap="round" />
-							<ellipse cx="18" cy="24" rx="10" ry="5" fill="none" stroke={YELLOW} stroke-width="6" />
-							<ellipse cx="40" cy="20" rx="10" ry="5" fill="none" stroke={GREEN} stroke-width="6" />
+							<path class="wave" d="M4 34q6-5 12 0t12 0t12 0t12 0" fill="none" stroke={WATER} stroke-width="3.5" stroke-linecap="round" />
+							<path class="wave wave--late" d="M4 44q6-5 12 0t12 0t12 0t12 0" fill="none" stroke={WATER} stroke-width="3.5" stroke-linecap="round" />
+							<ellipse class="tube" cx="18" cy="24" rx="10" ry="5" fill="none" stroke={YELLOW} stroke-width="6" />
+							<ellipse class="tube tube--late" cx="40" cy="20" rx="10" ry="5" fill="none" stroke={GREEN} stroke-width="6" />
 						</svg>
 						<div>
 							<h3>Tubing in Zion</h3>
@@ -185,7 +188,7 @@ const SAND = "#F6D9A6";
 					<li class="tile">
 						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
 							<rect x="6" y="12" width="44" height="30" rx="5" fill={BLUE} />
-							<path d="M23 20v14l12-7z" fill="#FFFFFF" />
+							<path class="play" d="M23 20v14l12-7z" fill="#FFFFFF" />
 							<path d="M20 50h16M28 42v8" stroke={BLUE} stroke-width="4" stroke-linecap="round" />
 						</svg>
 						<div>
@@ -197,7 +200,7 @@ const SAND = "#F6D9A6";
 					<li class="tile">
 						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
 							<path d="M34 8a20 20 0 1 0 14 30A17 17 0 0 1 34 8z" fill="#C9A2FF" />
-							<path d="M43 6l1.8 4.2L49 12l-4.2 1.8L43 18l-1.8-4.2L37 12l4.2-1.8z" fill="#C9A2FF" />
+							<path class="twinkle" d="M43 6l1.8 4.2L49 12l-4.2 1.8L43 18l-1.8-4.2L37 12l4.2-1.8z" fill="#C9A2FF" />
 						</svg>
 						<div>
 							<h3>Stargazing &amp; the birthday dinner</h3>
@@ -495,6 +498,95 @@ const SAND = "#F6D9A6";
 		}
 		.tiles {
 			grid-template-columns: 1fr 1fr;
+		}
+	}
+	/* --- Animation: the icons move a little (the river scene is its own GIF).
+	   Turned off for anyone who asks their device to reduce motion. --- */
+	.bob,
+	.tube {
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: bob 2.6s ease-in-out infinite;
+	}
+	.tube--late {
+		animation-delay: -1.3s;
+	}
+	@keyframes bob {
+		0%,
+		100% {
+			transform: translateY(0) rotate(0deg);
+		}
+		50% {
+			transform: translateY(-3px) rotate(-5deg);
+		}
+	}
+	.wave {
+		animation: wave 1.8s ease-in-out infinite;
+	}
+	.wave--late {
+		animation-delay: -0.9s;
+	}
+	@keyframes wave {
+		0%,
+		100% {
+			transform: translateX(0);
+		}
+		50% {
+			transform: translateX(3px);
+		}
+	}
+	.lights rect {
+		animation: lights 1.8s steps(1) infinite;
+	}
+	.lights rect:nth-child(2n) {
+		animation-delay: -0.6s;
+	}
+	.lights rect:nth-child(3n) {
+		animation-delay: -1.2s;
+	}
+	@keyframes lights {
+		50% {
+			opacity: 0.25;
+		}
+	}
+	.shimmer {
+		animation: shimmer 2.4s ease-in-out infinite;
+	}
+	@keyframes shimmer {
+		50% {
+			opacity: 0.55;
+		}
+	}
+	.play {
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: play 1.6s ease-in-out infinite;
+	}
+	@keyframes play {
+		50% {
+			transform: scale(1.25);
+		}
+	}
+	.twinkle {
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: sparkle 2.2s ease-in-out infinite;
+	}
+	@keyframes sparkle {
+		50% {
+			transform: scale(1.4) rotate(45deg);
+			opacity: 0.6;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.bob,
+		.tube,
+		.wave,
+		.lights rect,
+		.shimmer,
+		.play,
+		.twinkle {
+			animation: none;
 		}
 	}
 </style>

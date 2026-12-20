@@ -99,7 +99,7 @@ const YEAR_H = STUD_H + 5 * BRICK_H + 4 * GAP;
 
 const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 	const rows = DIGITS[digit];
-	const out: { x: number; y: number; color: string; dark: string; studs: boolean }[] = [];
+	const out: { x: number; y: number; color: string; dark: string; studs: boolean; digit: number }[] = [];
 	rows.forEach((row, r) => {
 		[...row].forEach((cell, c) => {
 			if (cell !== "1") return;
@@ -109,6 +109,7 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 				color,
 				dark,
 				studs: r === 0 || rows[r - 1][c] !== "1",
+				digit: d, // which of the four digits (they hop one after another)
 			});
 		});
 	});
@@ -136,11 +137,11 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 					aria-hidden="true"
 					focusable="false"
 				>
-					<g fill="#FFFFFF" fill-opacity="0.7">
+					<g class="stars" fill="#FFFFFF" fill-opacity="0.7">
 						{stars.map((s) => <circle cx={s.x} cy={s.y} r={s.r} />)}
 					</g>
-					{bursts.map((b) => (
-						<g stroke={b.color} fill={b.color} stroke-width="3" stroke-linecap="round">
+					{bursts.map((b, i) => (
+						<g class={`burst burst-${i + 1}`} stroke={b.color} fill={b.color} stroke-width="3" stroke-linecap="round">
 							{rays(b).map((ray) => (
 								<>
 									<line x1={ray.x1} y1={ray.y1} x2={ray.x2} y2={ray.y2} />
@@ -162,7 +163,7 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 				focusable="false"
 			>
 				{bricks.map((b) => (
-					<g>
+					<g class={`brick digit-${b.digit + 1}`}>
 						{b.studs && (
 							<>
 								<rect x={b.x + 7} y={b.y - STUD_H} width="10" height={STUD_H + 2} rx="2" fill={b.color} />
@@ -191,10 +192,12 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 				<ul class="tiles">
 					<li class="tile">
 						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+							<g class="hop">
 							<rect x="15" y="12" width="9" height="8" rx="2" fill={RED} />
 							<rect x="32" y="12" width="9" height="8" rx="2" fill={RED} />
 							<rect x="8" y="18" width="40" height="28" rx="4" fill="#B8362C" />
 							<rect x="8" y="18" width="40" height="22" rx="4" fill={RED} />
+							</g>
 						</svg>
 						<div>
 							<h3>Build "2027"</h3>
@@ -204,7 +207,7 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 					<li class="tile">
 						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
 							<g fill="none" stroke={YELLOW} stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-								<path d="M19 6c-3 3 3 5 0 9M28 4c-3 3 3 5 0 9M37 6c-3 3 3 5 0 9" />
+								<path class="steam" d="M19 6c-3 3 3 5 0 9M28 4c-3 3 3 5 0 9M37 6c-3 3 3 5 0 9" />
 								<path d="M10 24h36" />
 								<path d="M12 24v16a8 8 0 0 0 8 8h16a8 8 0 0 0 8-8V24" />
 								<path d="M12 29H6M44 29h6" />
@@ -218,11 +221,13 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 					</li>
 					<li class="tile">
 						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
-							<path
-								d="M28 4c2 7 11 12 11 22a11 11 0 0 1-22 0c0-5 3-8 5-10 0 4 2 6 4 6-1-6 0-12 2-18z"
-								fill="#FF8A3D"
-							/>
-							<path d="M28 20c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3 0-5 0-8z" fill={YELLOW} />
+							<g class="flame">
+								<path
+									d="M28 4c2 7 11 12 11 22a11 11 0 0 1-22 0c0-5 3-8 5-10 0 4 2 6 4 6-1-6 0-12 2-18z"
+									fill="#FF8A3D"
+								/>
+								<path d="M28 20c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3 0-5 0-8z" fill={YELLOW} />
+							</g>
 							<rect x="8" y="41" width="40" height="7" rx="3.5" fill="#B9773E" transform="rotate(14 28 44.5)" />
 							<rect x="8" y="41" width="40" height="7" rx="3.5" fill="#9A5F2E" transform="rotate(-14 28 44.5)" />
 						</svg>
@@ -233,6 +238,7 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 					</li>
 					<li class="tile">
 						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+							<g class="roll">
 							<rect x="7" y="7" width="42" height="42" rx="9" fill={BLUE} />
 							<g fill="#FFFFFF">
 								<circle cx="18" cy="18" r="4" />
@@ -240,6 +246,7 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 								<circle cx="28" cy="28" r="4" />
 								<circle cx="18" cy="38" r="4" />
 								<circle cx="38" cy="38" r="4" />
+							</g>
 							</g>
 						</svg>
 						<div>
@@ -249,7 +256,7 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 					</li>
 					<li class="tile">
 						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
-							<g fill="none" stroke={GREEN} stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+							<g class="ring" fill="none" stroke={GREEN} stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
 								<circle cx="28" cy="32" r="18" />
 								<path d="M23 5h10M28 5v9" />
 								<path d="M43 15l4-4" />
@@ -265,6 +272,7 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
 							<path d="M34 8a20 20 0 1 0 14 30A17 17 0 0 1 34 8z" fill="#C9A2FF" />
 							<path
+								class="twinkle"
 								d="M43 6l1.8 4.2L49 12l-4.2 1.8L43 18l-1.8-4.2L37 12l4.2-1.8z"
 								fill="#C9A2FF"
 							/>
@@ -501,6 +509,192 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 		}
 		.tiles {
 			grid-template-columns: 1fr 1fr;
+		}
+	}
+	/* --- Animation: twinkling sky, bursting fireworks, hopping bricks, moving
+	   icons. Turned off for anyone who asks their device to reduce motion. --- */
+	.stars circle {
+		animation: twinkle 2.6s ease-in-out infinite;
+	}
+	.stars circle:nth-child(3n + 1) {
+		animation-delay: -0.9s;
+	}
+	.stars circle:nth-child(3n + 2) {
+		animation-delay: -1.7s;
+		animation-duration: 3.2s;
+	}
+	@keyframes twinkle {
+		50% {
+			opacity: 0.2;
+		}
+	}
+	.burst {
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: burst 3.6s ease-out infinite;
+	}
+	.burst-2 {
+		animation-delay: -0.9s;
+		animation-duration: 4.2s;
+	}
+	.burst-3 {
+		animation-delay: -1.8s;
+	}
+	.burst-4 {
+		animation-delay: -2.7s;
+		animation-duration: 3.2s;
+	}
+	@keyframes burst {
+		0% {
+			transform: scale(0.15);
+			opacity: 0;
+		}
+		12% {
+			transform: scale(1);
+			opacity: 1;
+		}
+		60% {
+			transform: scale(1.06);
+			opacity: 1;
+		}
+		80%,
+		100% {
+			transform: scale(1.12);
+			opacity: 0;
+		}
+	}
+	.brick {
+		animation: hop 4s ease-in-out infinite;
+	}
+	.digit-2 {
+		animation-delay: 0.2s;
+	}
+	.digit-3 {
+		animation-delay: 0.4s;
+	}
+	.digit-4 {
+		animation-delay: 0.6s;
+	}
+	@keyframes hop {
+		0%,
+		20%,
+		100% {
+			transform: translateY(0);
+		}
+		8% {
+			transform: translateY(-14px);
+		}
+		14% {
+			transform: translateY(2px);
+		}
+	}
+	.hop {
+		animation: hop-small 3s ease-in-out infinite;
+	}
+	@keyframes hop-small {
+		0%,
+		30%,
+		100% {
+			transform: translateY(0);
+		}
+		12% {
+			transform: translateY(-5px);
+		}
+		22% {
+			transform: translateY(1px);
+		}
+	}
+	.steam {
+		animation: steam 2.4s ease-in-out infinite;
+	}
+	@keyframes steam {
+		0%,
+		100% {
+			transform: translateY(2px);
+			opacity: 0.4;
+		}
+		50% {
+			transform: translateY(-3px);
+			opacity: 1;
+		}
+	}
+	.flame {
+		transform-box: fill-box;
+		transform-origin: 50% 100%;
+		animation: flicker 1.2s ease-in-out infinite;
+	}
+	@keyframes flicker {
+		0%,
+		100% {
+			transform: scale(1, 1);
+		}
+		30% {
+			transform: scale(0.94, 1.08) rotate(-3deg);
+		}
+		60% {
+			transform: scale(1.04, 0.95) rotate(2deg);
+		}
+	}
+	.roll {
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: roll 3.5s ease-in-out infinite;
+	}
+	@keyframes roll {
+		0%,
+		60%,
+		100% {
+			transform: rotate(0deg);
+		}
+		75% {
+			transform: rotate(-12deg) translateY(-3px);
+		}
+		90% {
+			transform: rotate(8deg);
+		}
+	}
+	.ring {
+		transform-box: fill-box;
+		transform-origin: 50% 0;
+		animation: ring 3s ease-in-out infinite;
+	}
+	@keyframes ring {
+		0%,
+		70%,
+		100% {
+			transform: rotate(0deg);
+		}
+		76%,
+		88% {
+			transform: rotate(-10deg);
+		}
+		82%,
+		94% {
+			transform: rotate(10deg);
+		}
+	}
+	.twinkle {
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: sparkle 2.2s ease-in-out infinite;
+	}
+	@keyframes sparkle {
+		50% {
+			transform: scale(1.4) rotate(45deg);
+			opacity: 0.6;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.stars circle,
+		.burst,
+		.brick,
+		.hop,
+		.steam,
+		.flame,
+		.roll,
+		.ring,
+		.twinkle {
+			animation: none;
 		}
 	}
 </style>
