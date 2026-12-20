@@ -1,7 +1,8 @@
 // Turns the lazy-river hero (public/michaels-40th-hero.svg) into a looping
 // animated GIF (public/michaels-40th-river.gif): the floaters drift downstream,
 // bob and sway, leave on the right and float back in on the left, and the
-// water ripples run along with them.
+// water ripples run along with them. After the hero's own floaters come the
+// extra Vegas and Zion characters from scripts/river-characters.mjs.
 //
 // Usage: node scripts/render-river-gif.mjs
 // Needs Playwright's Chromium (preinstalled in the cloud container) and ffmpeg.
@@ -14,6 +15,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
+import { EXTRA_FLOATERS } from "./river-characters.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -24,12 +26,15 @@ const OUT = join(PUBLIC_DIR, "michaels-40th-river.gif");
 
 const W = 1200; // SVG viewBox width
 const H = 600;
-// One lap is longer than the picture is wide, so a floater is fully out of
-// sight on the right before it reappears on the left (never on both edges).
-const LAP = 1500;
+// The hero's floaters are spread over HERO_SPAN, then the extra characters
+// follow every EXTRA_GAP. One lap is longer than the picture is wide, so a
+// floater is fully out of sight on the right before it reappears on the left.
+const HERO_SPAN = 1500;
+const EXTRA_GAP = 190;
+const LAP = HERO_SPAN + EXTRA_GAP * EXTRA_FLOATERS.length + 100;
 const OUT_WIDTH = 720; // GIF width in pixels (height follows, 2:1)
-const FPS = 12;
-const SECONDS = 12; // one full lap
+const FPS = 10;
+const SECONDS = Math.round(LAP / 125); // one full lap, at a lazy ~125 px/s
 const FRAMES = FPS * SECONDS;
 
 const svg = await readFile(SRC, "utf8");
@@ -54,13 +59,26 @@ for (let i = 0; i < groups.length; i += 2) {
 	const b = body.match(LEAD);
 	if (!s || !b) throw new Error(`Unexpected floater markup near: ${body.slice(0, 80)}`);
 	floaters.push({
-		shadow: { x: +s[1], y: +s[2], rest: shadow.slice(s[0].length) },
-		body: { x: +b[1], y: +b[2], rot: +(b[3] ?? 0), rest: body.slice(b[0].length) },
+		lapX: (+b[1] * HERO_SPAN) / W - 150,
+		shadow: { dx: +s[1] - +b[1], y: +s[2], rest: shadow.slice(s[0].length) },
+		body: { y: +b[2], rot: +(b[3] ?? 0), rest: body.slice(b[0].length) },
 	});
 }
+const shadowRest = floaters[0].shadow.rest;
+EXTRA_FLOATERS.forEach((c, i) => {
+	const y = c.far ? 242 : 386;
+	floaters.push({
+		lapX: HERO_SPAN - 150 + EXTRA_GAP * (i + 1),
+		shadow: { dx: 8, y: y + 10, rest: shadowRest },
+		body: { y, rot: c.rot, rest: `${c.markup}</g>` },
+	});
+});
 
 const RIPPLE = /^<path d="M(-?[\d.]+) (-?[\d.]+)/;
 const TAU = Math.PI * 2;
+// Whole bob/sway cycles per lap (about one every 6 s and 4 s).
+const BOB_SLOW = Math.max(1, Math.round(SECONDS / 6));
+const BOB_FAST = Math.max(1, Math.round(SECONDS / 4));
 
 /** Copies of something at x drifting by `shift`, wrapped every `span` so it re-enters on the left. */
 function wrapped(x, shift, span = W) {
@@ -71,11 +89,12 @@ function wrapped(x, shift, span = W) {
 function frameSvg(f) {
 	const t = f / FRAMES; // 0 … 1, loops seamlessly
 	const out = [];
-	// Ripples run a bit faster than the floaters (two widths per lap).
+	// Ripples run a bit faster than the floaters (whole picture widths per lap).
+	const rippleLaps = Math.max(1, Math.round((1.6 * LAP) / W));
 	for (const r of ripples) {
 		const m = r.match(RIPPLE);
 		if (!m) continue;
-		for (const x of wrapped(+m[1], 2 * W * t)) {
+		for (const x of wrapped(+m[1], rippleLaps * W * t)) {
 			if (x < -60 || x > W + 60) continue;
 			out.push(r.replace(RIPPLE, `<path d="M${x.toFixed(1)} ${m[2]}`));
 		}
@@ -84,13 +103,12 @@ function frameSvg(f) {
 		// Each floater gets its own gentle bob, sway and drift, all whole cycles
 		// per lap so frame FRAMES lines up with frame 0.
 		const phase = i * 0.37;
-		const dx = 10 * Math.sin(TAU * (2 * t + phase));
-		const dy = 6 * Math.sin(TAU * (3 * t + phase * 1.7));
-		const sway = 9 * Math.sin(TAU * (2 * t + phase * 2.3));
-		// Spread the floaters over the whole lap so the spacing stays even.
-		for (const x of wrapped((fl.body.x * LAP) / W - 150, LAP * t, LAP)) {
+		const dx = 10 * Math.sin(TAU * (BOB_SLOW * t + phase));
+		const dy = 6 * Math.sin(TAU * (BOB_FAST * t + phase * 1.7));
+		const sway = 9 * Math.sin(TAU * (BOB_SLOW * t + phase * 2.3));
+		for (const x of wrapped(fl.lapX, LAP * t, LAP)) {
 			if (x < -200 || x > W + 200) continue;
-			const sx = x + (fl.shadow.x - fl.body.x) + dx;
+			const sx = x + fl.shadow.dx + dx;
 			const sy = fl.shadow.y + dy * 0.6;
 			out.push(`<g transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})">${fl.shadow.rest}`);
 			const bx = x + dx;
