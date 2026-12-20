@@ -148,7 +148,10 @@ etc. are fine).
   on on-demand pages — keep HTML pages `prerender = false`. `site:` in
   `astro.config.mjs` is still the `https://example.com` placeholder. Link-preview
   scrapers don't render SVG, so social images must be PNG/JPG — `BaseHead.astro`
-  falls back to `public/event-preview.png` for any SVG `heroImage`.
+  uses the SVG hero's PNG twin (`public/<name>-hero.png`, 1200 × 630) and
+  falls back to `public/event-preview.png` if there isn't one. After adding or
+  changing a `*-hero.svg`, run `node scripts/render-share-images.mjs <name>`
+  and commit the PNG, or that page's link preview is the generic one.
 - **Every page is `noindex`** (in `BaseHead.astro`) and there is no sitemap, on
   purpose: it's a family site. Don't add a sitemap or remove the tag.
 - **The GitHub repo is public.** Anything committed — including content later

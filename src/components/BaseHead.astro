@@ -20,22 +20,33 @@ const canonicalURL = pageURL;
 
 // Link-preview scrapers (iMessage, WhatsApp, Slack, Discord, X, Facebook,
 // LinkedIn, Signal…) do NOT render SVG, so the social image must be a PNG/JPG.
-// If an event's heroImage is an SVG, fall back to the raster preview so the
-// card still shows an image. Local (non-http) SVG paths are swapped out here.
-const rawImage = Astro.props.image ?? '/event-preview.png';
+// Every hero SVG in public/ has a 1200 × 630 PNG twin with the same name
+// (made by scripts/render-share-images.mjs), so each event gets its own
+// preview picture. If a hero SVG has no PNG yet, fall back to the generic
+// site preview so the card still shows an image.
+const DEFAULT_PREVIEW = '/event-preview.png';
+// Every PNG in public/, as site paths like "/japan-hero.png" (checked at build).
+const publicPngs = new Set(
+	Object.keys(import.meta.glob('/public/*.png')).map((p) => p.replace(/^\/public/, '')),
+);
+const rawImage = Astro.props.image ?? DEFAULT_PREVIEW;
+const pngTwin = rawImage.replace(/\.svg$/, '.png');
+const isRenderedHero = !rawImage.startsWith('http') && rawImage.endsWith('.svg') && publicPngs.has(pngTwin);
 const socialImage = rawImage.startsWith('http')
 	? rawImage
 	: rawImage.endsWith('.svg')
-		? '/event-preview.png'
+		? isRenderedHero
+			? pngTwin
+			: DEFAULT_PREVIEW
 		: rawImage;
 
 const { title, description } = Astro.props;
 // Absolute URL — scrapers require the og:image to be fully-qualified.
 const imageURL = new URL(socialImage, pageURL);
-// We only know the exact dimensions/type of our bundled preview image. Emit the
-// size hints (which help cards render instantly) only when we're serving it; for
-// a custom hero photo of unknown size, let scrapers measure it themselves.
-const isKnownPreview = socialImage === '/event-preview.png';
+// We only know the exact size of the site preview and the rendered hero PNGs
+// (all 1200 × 630). Emit the size hints (which help cards render instantly)
+// only for those; for a custom hero photo, let scrapers measure it themselves.
+const isKnownPreview = socialImage === DEFAULT_PREVIEW || isRenderedHero;
 ---
 
 <!-- Global Metadata -->

@@ -14,6 +14,8 @@ const PAGE_DESCRIPTION =
 	"You're invited · Family New Year's Eve. Thursday, December 31, 4:00 to 10:00 PM.";
 const RSVP_URL = "https://forms.gle/TopFqndPnoPi4JxL6";
 const RSVP_LABEL = "forms.gle/TopFqndPnoPi4JxL6";
+// Link-preview picture (same art as the event page; see BaseHead).
+const HERO_IMAGE = "/nye-2026-hero.svg";
 
 // Palette
 const RED = "#E8483C";
@@ -116,7 +118,7 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 
 <html lang="en">
 	<head>
-		<BaseHead title={PAGE_TITLE} description={PAGE_DESCRIPTION} />
+		<BaseHead title={PAGE_TITLE} description={PAGE_DESCRIPTION} image={HERO_IMAGE} />
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
