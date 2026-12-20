@@ -49,6 +49,8 @@ src/
   layouts/EventPost.astro # single-event page (includes print styles)
   pages/
     index.astro           # homepage: countdown + Upcoming + Past sections
+    nye-2026.astro         # hand-built invitation pages (see "Invitation pages")
+    michaels-40th.astro
     events/[...slug].astro # renders one event's page
     events/[slug].ics.ts   # per-event .ics download endpoint
     calendar.ics.ts        # subscribable /calendar.ics feed
@@ -74,6 +76,24 @@ Key flows:
 - **`draft: true`** hides an event everywhere (list, its page → 404, its .ics,
   the feed, RSS). Look events up with `getPublishedEvents()` /
   `getPublishedEvent()`, never raw `getCollection("events")`, or drafts leak.
+
+## Invitation pages
+
+Some events have a standalone, self-styled invitation page in `src/pages/`
+(`/nye-2026/`, `/michaels-40th/`). The event's `inviteUrl` points at it, and then
+**the homepage card opens the invitation, not the event page** (`eventLink()` in
+`src/lib/events.ts`), so that's the page guests and the owner actually see.
+
+- Text is written directly in the `.astro` markup; constants (title, RSVP link,
+  palette) sit at the top of the frontmatter. Keep them `prerender = false` and
+  using `BaseHead` (link previews + `noindex`).
+- The 40th invite reads its sign-up link from the event's `rsvpUrl` via
+  `getPublishedEvent()`; the NYE invite hard-codes `RSVP_URL`. Change the link in
+  the right place, and prefer the 40th's pattern for new invites.
+- Guest-facing updates (dishes, sign-up links, times) usually belong on **both**
+  the event `.md` and the invitation page. Check for an `inviteUrl` before
+  deciding a change is done.
+- Same PII rules: no street address ("at our place"), no guest names.
 
 ## Two conventions that must not be broken
 
@@ -181,6 +201,9 @@ owner actually wanted.
   notes-to-self in event pages; ask for the missing detail or leave it out.
 - **Don't invent details** (who's bringing what, times, addresses, logistics).
   If you add your own suggestion (e.g. "still could use: dessert"), say so.
+- **Put sign-up / RSVP buttons near the top** as well as at the bottom. Guests
+  didn't scroll to find them; both invites and the 40th event page now have
+  one at the top and one at the bottom.
 - **Michael's 40th sign-ups go through Tally only** (`https://tally.so/r/Dq1Rrb`,
   set as `rsvpUrl` in `michaels-40th-birthday-trip.md`; the invite page at
   `/michaels-40th/` reads it from there). The old Google Form for that trip is
@@ -202,6 +225,14 @@ owner actually wanted.
   GitHub API returns 403); the owner deletes them in the GitHub UI.
 - **Keep PII out of commits, branch names, commit messages and PR text** too:
   the repo is public (see "Other notes").
+- **Stale PRs can undo merged work.** Open PR #40 (`claude/determined-dirac-4a9mbe`)
+  has the same changes as merged #42, but its branch predates #41, so merging
+  it would **delete `src/pages/michaels-40th.astro`** and change the trip's RSVP
+  back. It should be closed without merging. Before merging any old PR, diff
+  it against current `main` (`git diff origin/main origin/<branch> --stat`).
+- Open PR #37 (`claude/optimistic-davinci-dtuaxn`) is still pending: NYE invite
+  potluck list (`POTLUCK` array in `nye-2026.astro`) plus an `update-event`
+  skill note. Check it before touching either file.
 - Before starting work, `git fetch` and check for open PRs and unmerged
   branches that touch the same files, so a fix doesn't collide with pending
   work. (The Dec 2026 site cleanup sat unnoticed on a branch for days before
