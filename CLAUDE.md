@@ -181,6 +181,10 @@ owner actually wanted.
   notes-to-self in event pages; ask for the missing detail or leave it out.
 - **Don't invent details** (who's bringing what, times, addresses, logistics).
   If you add your own suggestion (e.g. "still could use: dessert"), say so.
+- **Michael's 40th sign-ups go through Tally only** (`https://tally.so/r/Dq1Rrb`,
+  set as `rsvpUrl` in `michaels-40th-birthday-trip.md`; the invite page at
+  `/michaels-40th/` reads it from there). The old Google Form for that trip is
+  retired: never link it again or restore it from git history.
 
 ## Deploys and branches
 
