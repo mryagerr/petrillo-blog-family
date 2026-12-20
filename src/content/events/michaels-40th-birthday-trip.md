@@ -9,7 +9,7 @@ locationName: "Las Vegas & Zion National Park"
 locationCity: "Nevada & Utah"
 host: "Michael"
 rsvpUrl: "https://tally.so/r/Dq1Rrb"
-rsvpNote: "Fill out the sign-up form and let Michael know which days you can make it."
+rsvpNote: "Please sign up by March 1, 2027 and let Michael know which days you can make it."
 heroImage: "/michaels-40th-hero.svg"
 # The full invitation lives at its own page (src/pages/michaels-40th.astro).
 inviteUrl: "/michaels-40th/"
@@ -19,8 +19,9 @@ details:
   - "Join for the whole ten days or just the part that works for you."
 ---
 
-**📝 [Sign up for the trip →](https://tally.so/r/Dq1Rrb)** Tell us which parts
-you're joining, how many are coming, and what you're in for.
+**📝 [Sign up for the trip →](https://tally.so/r/Dq1Rrb)** by **March 1, 2027**.
+Tell us which parts you're joining, how many are coming, and what you're in for.
+The head count decides the group dinner, tickets and rooms, so please don't wait.
 
 > **The party is in Zion — but the rest of the trip is up to you.** The one place
 > we're all coming together is Zion National Park. Everything around it is a
@@ -112,8 +113,9 @@ the lights, let your eyes adjust, and the Milky Way puts on a show.
 **☀️ Tubing.** An easy, splashy afternoon floating the river: the low-key
 counterpart to The Narrows and a favorite with the younger crew.
 
-**🌙 Big group dinner.** The whole crew together. Place TBD: most
-likely at **Desert Pearl**, with a focus on relaxing by the pool.
+**🌙 Big group dinner.** The whole crew together at a restaurant in
+Springdale. We'll book it once sign-ups show how many are coming. Everyone
+pays for their own meal.
 
 ### 🌴 Leg 3 · Las Vegas · Mandalay Bay — Jun 22–25
 
@@ -179,7 +181,7 @@ suite-style and a little quieter if you'd rather be away from the casino floor.
 ### 🏜️ Zion · check in Jun 19 → out Jun 22 · 3 nights
 
 **Desert Pearl Inn** — right on the Virgin River in Springdale, a short shuttle ride
-from the park entrance and steps from dinner. Any hotel **within the town of Zion
+from the park entrance and steps from Springdale's restaurants. Any hotel **within the town of Zion
 (Springdale)** works well too; staying in town keeps you close to the trailheads and
 the free shuttle.
 [Map](https://maps.google.com/?q=Desert+Pearl+Inn+Springdale+Utah) ·
@@ -220,7 +222,9 @@ essentials:
 
 ## What It'll Cost
 
-Rough planning ballparks so each family can decide which legs make sense —
+**Everyone pays their own way:** lodging, meals (group dinners included),
+tickets and activities. Here are rough planning ballparks so each family can
+decide which legs make sense —
 **confirm current prices when you book**, since rates move a lot by date.
 
 - **Lodging** — the biggest variable. Vegas resort rooms and the Springdale inns
@@ -304,6 +308,14 @@ that fits your family.
 **What are the plans for Zion?**
 Going to The Narrows and tubing.
 
+**When do I need to sign up?**
+By **March 1, 2027**. Zion's hotels fill up early for June, and the group
+dinner, tickets and rooms all depend on how many are coming.
+
+**Who pays for what?**
+Everyone pays their own way: your lodging, meals (group dinners included),
+tickets and activities.
+
 **Will there be an adult-only night?**
 Yes — hoping to have more than one.
 
@@ -321,5 +333,6 @@ can do more.
 
 ## Sign Up
 
-**📝 [Sign up for the trip →](https://tally.so/r/Dq1Rrb)** Tell us which parts
-you're joining, how many are coming, and what you're in for.
+**📝 [Sign up for the trip →](https://tally.so/r/Dq1Rrb)** by **March 1, 2027**.
+Tell us which parts you're joining, how many are coming, and what you're in for.
+The head count decides the group dinner, tickets and rooms, so please don't wait.

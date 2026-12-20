@@ -24,6 +24,9 @@ const PAGE_DESCRIPTION =
 // The RSVP link comes from the event file, so changing it there updates this page too.
 const RSVP_URL = event.data.rsvpUrl;
 const ITINERARY_URL = `/events/${EVENT_SLUG}/`;
+// Sign-up deadline, shown under both sign-up buttons. Keep it in step with the
+// date in the event file (rsvpNote and the "Sign up" lines).
+const SIGN_UP_BY = "March 1, 2027";
 
 // Palette
 const CORAL = "#FF6B5B";
@@ -70,6 +73,7 @@ const SAND = "#F6D9A6";
 						<a class="rsvp rsvp--top" href={RSVP_URL} target="_blank" rel="noopener">
 							Sign up for the trip
 						</a>
+						<p class="rsvp-by">Please sign up by {SIGN_UP_BY}</p>
 					</div>
 				)
 			}
@@ -91,7 +95,7 @@ const SAND = "#F6D9A6";
 						<span class="leg-emoji" aria-hidden="true">🏜️</span>
 						<h3>Zion National Park</h3>
 						<p class="leg-dates">Jun 19 – 21</p>
-						<p>The Narrows, tubing, and the big group dinner.</p>
+						<p>The Narrows, tubing, and the big group dinner in Springdale.</p>
 					</li>
 					<li class="leg">
 						<span class="leg-emoji" aria-hidden="true">🌴</span>
@@ -201,7 +205,10 @@ const SAND = "#F6D9A6";
 
 			<section class="cta" aria-labelledby="cta-heading">
 				<h2 id="cta-heading">Grab a tube?</h2>
-				<p>Let Michael know which days you can make it, how many are coming, and what you're in for.</p>
+				<p>
+					Sign up by {SIGN_UP_BY}: let Michael know which days you can make it, how
+					many are coming, and what you're in for.
+				</p>
 				{
 					RSVP_URL && (
 						<a class="rsvp" href={RSVP_URL} target="_blank" rel="noopener">
@@ -210,7 +217,8 @@ const SAND = "#F6D9A6";
 					)
 				}
 				<p class="cta-more">
-					Hotels, packing list, costs and FAQs are on the <a href={ITINERARY_URL}>trip page</a>.
+					Everyone pays their own way: lodging, meals (group dinners included) and
+					activities. Hotels, packing list, costs and FAQs are on the <a href={ITINERARY_URL}>trip page</a>.
 				</p>
 			</section>
 		</main>
@@ -305,6 +313,11 @@ const SAND = "#F6D9A6";
 	/* --- RSVP button under the When card --- */
 	.top-rsvp {
 		margin: 0 0 2.75rem;
+	}
+	.rsvp-by {
+		margin: 0.6rem 0 0;
+		color: var(--yellow);
+		font-weight: 800;
 	}
 	.rsvp.rsvp--top {
 		margin: 0;
