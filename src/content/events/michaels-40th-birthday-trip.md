@@ -23,6 +23,10 @@ details:
 Tell us which parts you're joining, how many are coming, and what you're in for.
 The head count decides the group dinner, tickets and rooms, so please don't wait.
 
+**🏜️ Book your Zion hotel now.** Springdale has only a handful of hotels and they
+fill up months ahead for June, so don't wait for March 1 to book that leg. Many
+places let you cancel for free; check the policy when you book.
+
 > **The party is in Zion — but the rest of the trip is up to you.** The one place
 > we're all coming together is Zion National Park. Everything around it is a
 > choose-what-makes-the-most-sense-for-you affair, so join for the whole ten days
@@ -43,6 +47,7 @@ works for you.
 
 🏨 **Staying at:** MGM Grand (or MGM Signature) · check in Jun 15 → out Jun 19.
 See [Where to Stay](#where-to-stay).
+🛟 The lazy river is for hotel guests, so stay here if you want to join the pool days.
 
 #### Tue, Jun 15
 
@@ -61,16 +66,21 @@ carry along.
 river the kids will happily float for hours. Bring sunscreen and water shoes and
 plan to lose whole afternoons here.
 
-**🌙 Fremont Box Fort.** A night over at the Fremont Street Experience: the
-light-canopy shows, street performers, and that old-school downtown Vegas energy.
+**🌙 The Box Fort (Downtown Container Park).** Downtown on Fremont East: shops
+and food built out of stacked shipping containers, a big kids' playground, and a
+giant fire-breathing praying mantis at the entrance. **Kids are allowed until
+9 pm; after that it's 21+**, so bring the kids early. A block away, the Fremont
+Street Experience has light-canopy shows, street performers, and that old-school
+downtown Vegas energy.
 
 #### Thu, Jun 17
 
 **☀️ Lazy river.** Another day floating at the MGM Grand pool.
 
-**🌙 Kid movie night.** A cozy in-room movie night for the kids. Michael will be
+**🌙 Kid movie night (dress-up night).** A cozy in-room movie night for the kids. Michael will be
 dressing up as Alan from *The Hangover*: expect the beard, the man-satchel, and
-the baby carrier.
+the baby carrier. **Everyone's invited to dress up as a *Hangover* character**,
+so pack a costume. See [Themes & Costumes](#themes--costumes).
 
 <figure id="kid-movie-night">
 	<img src="/photos/michael-40th/alan-hangover.png" alt="Michael dressed as Alan from The Hangover: beard, sunglasses, and a baby in a front carrier." />
@@ -94,7 +104,8 @@ Jun 19 → out Jun 22. See [Where to Stay](#where-to-stay) and
 
 **☀️ Drive to Zion.** The scenic leg out of the desert and up into red-rock
 country: about a three-hour drive from Las Vegas to Springdale, right at the park
-gate.
+gate. ⏰ Zion is on Mountain Time, **one hour ahead of Las Vegas**, so you lose an
+hour on the way.
 
 **🌙 Free evening.** Nothing planned on purpose. Rest, wander, or make your own
 fun: a built-in breather in the middle of the trip.
@@ -104,6 +115,11 @@ fun: a built-in breather in the middle of the trip.
 **☀️ Hike The Narrows.** The signature Zion hike, wading up the Virgin River
 between towering canyon walls. Water shoes are a must; go early to beat the
 crowds and the midday heat, and check conditions with rangers that morning.
+It's **Father's Day** on the Juneteenth holiday weekend, so expect the busiest
+shuttles and trail of the trip; an early start matters even more. The Virgin
+River often has **toxic algae (cyanobacteria) advisories**: don't put your head
+under or drink the water, and keep a close eye on kids (and dogs) who like to
+splash or swallow it.
 
 **🌙 Stargazing.** Zion's dark skies after sunset. Find a clear patch away from
 the lights, let your eyes adjust, and the Milky Way puts on a show.
@@ -111,11 +127,15 @@ the lights, let your eyes adjust, and the Milky Way puts on a show.
 #### Mon, Jun 21
 
 **☀️ Tubing.** An easy, splashy afternoon floating the river: the low-key
-counterpart to The Narrows and a favorite with the younger crew.
+counterpart to The Narrows and a favorite with the younger crew. **It depends on
+the river:** by late June the water is often too low to float and the tube
+rentals in Springdale may be done for the season. If so, the backup is an easy
+walk instead: the paved **Riverside Walk** to the start of The Narrows, or the
+flat **Pa'rus Trail** along the river from the visitor center.
 
-**🌙 Big group dinner.** The whole crew together at a restaurant in
-Springdale. We'll book it once sign-ups show how many are coming. Everyone
-pays for their own meal.
+**🌙 🎂 The 40th birthday dinner.** The big celebration: the whole crew together
+at a restaurant in Springdale. We'll book it once sign-ups show how many are
+coming. Everyone pays for their own meal.
 
 ### 🌴 Leg 3 · Las Vegas · Mandalay Bay — Jun 22–25
 
@@ -125,7 +145,8 @@ pays for their own meal.
 #### Tue, Jun 22
 
 **☀️ Drive to Mandalay Bay.** Back down to Las Vegas for the wind-down leg,
-checking in at Mandalay Bay and its beach-and-wave-pool complex.
+checking in at Mandalay Bay and its beach-and-wave-pool complex. ⏰ You get the
+hour back: Las Vegas is one hour behind Zion.
 
 **🌙 Walk the Strip.** Another evening out on the Strip, this time from the
 south end. [Road soda](#vegas-road-soda) optional.
@@ -167,7 +188,9 @@ river tomorrow.
 ## Where to Stay
 
 Three legs, three home bases. Book whichever works for your budget — here's what
-we recommend for each stretch. (The dates below are **check-in → check-out**, so
+we recommend for each stretch. **One catch:** the MGM Grand and Mandalay Bay pools
+(and their lazy rivers) are for hotel guests, so to join the pool days, stay at
+the hotel for that leg. (The dates below are **check-in → check-out**, so
 they run one day past the last activity day on the itinerary above.)
 
 ### 🎲 Las Vegas · check in Jun 15 → out Jun 19 · 4 nights
@@ -196,9 +219,11 @@ pool and a sandy beach, so the last few days stay easy before the drive home.
 
 ## Highlights
 
-- **Las Vegas (MGM):** Three days of lazy river, a walk down the Strip, the Fremont
-  Box Fort, kid movie night, and dinner out somewhere fun.
-- **Zion National Park:** Hiking The Narrows and an afternoon tubing.
+- **Las Vegas (MGM):** Three days of lazy river, a walk down the Strip, the Box
+  Fort (Downtown Container Park) and Fremont Street, a dress-up kid movie night,
+  and dinner out somewhere fun.
+- **Zion National Park:** Hiking The Narrows, an afternoon tubing, and the 40th
+  birthday dinner.
 - **Mandalay Bay:** Winding down with a couple more lazy river days before the
   drive home.
 
@@ -227,18 +252,39 @@ tickets and activities. Here are rough planning ballparks so each family can
 decide which legs make sense —
 **confirm current prices when you book**, since rates move a lot by date.
 
-- **Lodging** — the biggest variable. Vegas resort rooms and the Springdale inns
-  each swing widely by weekend vs. weekday; book early for the best rates, and
-  remember Vegas properties often add a **resort fee** on top of the nightly rate.
+These are rough estimates from late-2026 listings, not quotes:
+
+- **Vegas rooms (MGM Grand, Mandalay Bay)** — summer weeknights are the Strip's
+  cheapest stretch; expect very roughly **$130–$250 a night** for a standard room,
+  more for suites and weekends. On top of that, MGM's Vegas hotels add a
+  **resort fee of about $50–$55 a night plus tax**, which isn't always in the
+  advertised price.
+- **Zion rooms (Springdale)** — the pricey leg: Desert Pearl Inn has recently
+  run about **$330–$420 a night** in summer. Other Springdale hotels can be
+  cheaper, but they fill up first.
 - **Zion park entry** — **$35 per vehicle** for a 7-day pass. If you're hitting
   other national parks this year, the **$80 America the Beautiful** annual pass
-  can pay for itself.
+  can pay for itself. **Visitors who don't live in the U.S.** pay an extra **$100
+  per person** (age 16+) at Zion, or can buy the **$250** non-resident annual pass
+  instead.
 - **Food** — anywhere from casual to a splurge birthday dinner; budget a little
   extra for the group nights out.
 - **Activities** — the lazy rivers and hikes are largely included with lodging or
   park entry; tubing/gear rentals in Springdale are a small add-on.
 - **Getting there** — drive or fly into Las Vegas (LAS), then it's a car for the
-  Vegas ↔ Zion legs.
+  Vegas ↔ Zion legs. See [Flying In](#flying-in).
+
+## Flying In
+
+- **Fly into Las Vegas (LAS).** It's right next to the south end of the Strip.
+- **Airport → hotel:** taxis charge a flat rate by zone. MGM Grand and Mandalay
+  Bay are in the closest zone, about **$21 plus fees** (roughly $25–$28 before
+  tip). Rideshare pickup is in the airport garage.
+- **Renting a car:** you need one for the Zion leg (about three hours each way).
+  All the rental companies are at the airport's **Rent-A-Car Center**, a short
+  free shuttle ride from the terminals. You can skip the car for the first Vegas
+  leg (hotels charge for parking) and pick it up the morning of Jun 19.
+- **If you're only coming for a Vegas leg,** you don't need a car at all.
 
 ## Getting Around Zion
 
@@ -252,14 +298,19 @@ A few things worth knowing before the Zion leg:
   a big deal for The Narrows.
 - **Check Narrows conditions.** The Narrows is a wade up the Virgin River, and it
   can close on high flows or water-quality alerts. Check with rangers the day of
-  and have a backup hike in mind.
+  and have a backup hike in mind (the Riverside Walk and Pa'rus Trail are easy).
+- **Mind the algae advisories.** The park often warns about toxic algae
+  (cyanobacteria) in the river: don't drink it or put your head under, and watch
+  kids and dogs closely.
+- **Zion is an hour ahead.** Springdale runs on Mountain Time, one hour ahead of
+  Las Vegas. Set reservations and early starts by local time.
 
 ## Themes & Costumes
 
-Half the fun. The kid movie night has a plan already — **Michael as Alan from
-*The Hangover***, beard, man-satchel, baby carrier and all. Beyond that we're
-kicking around a **group dress-up theme** for one of the Strip nights. Bring ideas
-(and a costume or two), and let's turn a walk down the Strip into a proper bit.
+Half the fun. **Kid movie night (Thu, Jun 17) is dress-up night**, and the theme
+is ***The Hangover***. Michael is coming as Alan — beard, man-satchel, baby carrier
+and all — and **everyone's invited to come as a *Hangover* character** too. Pack
+your costume before you leave home.
 
 ## The Big Wish List
 
@@ -268,7 +319,6 @@ these we can actually pull off:
 
 - 🔮 **See inside the Sphere** — catch a show at the Vegas Sphere.
 - 🍽️ **Find a standout dinner** — one great restaurant we can all rave about after.
-- 🎭 **A themed group night on the Strip** — everyone in on the bit (see above).
 - 🎶 **A concert or show** for the adults-leaning evenings.
 
 It's a lot to get everyone's vacations to line up — but that's exactly the point.
@@ -309,8 +359,13 @@ that fits your family.
 Going to The Narrows and tubing.
 
 **When do I need to sign up?**
-By **March 1, 2027**. Zion's hotels fill up early for June, and the group
-dinner, tickets and rooms all depend on how many are coming.
+By **March 1, 2027**, since the group dinner, tickets and rooms all depend on how
+many are coming. But **book your Zion hotel now**: Springdale fills up early for
+June.
+
+**Do I have to stay at the same hotels?**
+For the lazy river days, yes: the MGM Grand and Mandalay Bay pools are for hotel
+guests. Anywhere in Springdale works for Zion.
 
 **Who pays for what?**
 Everyone pays their own way: your lodging, meals (group dinners included),
@@ -327,7 +382,7 @@ The website will be updated as time goes on, closer to the date.
 
 **Any other big plans?**
 Hoping to see inside the Sphere, find a great restaurant to try, and explore the
-Strip with a band of people — maybe a dress-up theme. I don't know. It's a lot to
+Strip with a band of people. I don't know. It's a lot to
 get people to align their vacation, but hopefully by bringing a group together we
 can do more.
 
