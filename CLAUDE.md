@@ -152,6 +152,9 @@ etc. are fine).
   falls back to `public/event-preview.png` if there isn't one. After adding or
   changing a `*-hero.svg`, run `node scripts/render-share-images.mjs <name>`
   and commit the PNG, or that page's link preview is the generic one.
+- **The 40th invite's river scene is an animated GIF** (`public/michaels-40th-river.gif`)
+  generated from `public/michaels-40th-hero.svg`. After changing that SVG, run
+  `node scripts/render-river-gif.mjs` (needs ffmpeg) and commit the new GIF.
 - **Every page is `noindex`** (in `BaseHead.astro`) and there is no sitemap, on
   purpose: it's a family site. Don't add a sitemap or remove the tag.
 - **The GitHub repo is public.** Anything committed — including content later

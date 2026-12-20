@@ -54,13 +54,18 @@ const SAND = "#F6D9A6";
 				<h1>Let's float<br />into 40!</h1>
 			</header>
 
-			<img
-				class="scene"
-				src="/michaels-40th-hero.svg"
-				alt="Seen from above: a group floating down a lazy river in blue inner tubes and a yellow duck float, drinks raised, with a cooler floating along. The birthday floater wears a party hat on a tube marked 40."
-				width="1200"
-				height="600"
-			/>
+			<!-- Animated GIF, made from the hero SVG by scripts/render-river-gif.mjs.
+			     People who turn off motion on their phone get the still SVG. -->
+			<picture>
+				<source srcset="/michaels-40th-hero.svg" media="(prefers-reduced-motion: reduce)" />
+				<img
+					class="scene"
+					src="/michaels-40th-river.gif"
+					alt="Seen from above: a group floating down a lazy river in blue inner tubes and a yellow duck float, drinks raised, with a cooler floating along. The birthday floater wears a party hat on a tube marked 40."
+					width="1200"
+					height="600"
+				/>
+			</picture>
 
 			<section class="when" aria-label="When">
 				<p class="when-date">June 15 – 25, 2027</p>
