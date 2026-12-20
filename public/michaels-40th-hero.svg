@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-label="A person in a sun hat and sunglasses floating in a striped inner tube on a lazy river, drink in hand, under a desert sun and palm trees">
+  <defs>
+    <!-- The front half of a tube, so the rider sits inside it. -->
+    <clipPath id="front"><rect x="-200" y="0" width="400" height="120"/></clipPath>
+  </defs>
+  <rect width="1200" height="600" fill="#0A4D5C"/>
+
+  <!-- Sky: a little shimmer, two clouds, and the desert sun -->
+  <g fill="#FFFFFF" fill-opacity="0.35">
+    <circle cx="70" cy="60" r="2"/><circle cx="320" cy="40" r="1.6"/><circle cx="455" cy="150" r="1.6"/>
+    <circle cx="560" cy="30" r="2"/><circle cx="845" cy="200" r="1.6"/><circle cx="790" cy="40" r="1.6"/>
+    <circle cx="1150" cy="250" r="2"/><circle cx="35" cy="230" r="1.6"/><circle cx="640" cy="215" r="1.6"/>
+  </g>
+  <g fill="#FFFFFF" fill-opacity="0.92">
+    <path d="M150 150h130a28 28 0 0 0-30-34 40 40 0 0 0-72-6 30 30 0 0 0-28 40z"/>
+    <path d="M520 105h100a22 22 0 0 0-24-27 31 31 0 0 0-56-4 23 23 0 0 0-20 31z"/>
+  </g>
+  <g fill="#FFC83D" stroke="#FFC83D" stroke-width="5" stroke-linecap="round">
+    <circle cx="850" cy="120" r="54" stroke="none"/>
+    <line x1="922" y1="120" x2="944" y2="120"/><line x1="912.4" y1="156" x2="931.4" y2="167"/>
+    <line x1="886" y1="182.4" x2="897" y2="201.4"/><line x1="850" y1="192" x2="850" y2="214"/>
+    <line x1="814" y1="182.4" x2="803" y2="201.4"/><line x1="787.6" y1="156" x2="768.6" y2="167"/>
+    <line x1="778" y1="120" x2="756" y2="120"/><line x1="787.6" y1="84" x2="768.6" y2="73"/>
+    <line x1="814" y1="57.6" x2="803" y2="38.6"/><line x1="850" y1="48" x2="850" y2="26"/>
+    <line x1="886" y1="57.6" x2="897" y2="38.6"/><line x1="912.4" y1="84" x2="931.4" y2="73"/>
+  </g>
+
+  <!-- Palm trees -->
+  <g>
+    <path d="M110 330C100 260 118 200 150 150" fill="none" stroke="#B9773E" stroke-width="16" stroke-linecap="round"/>
+    <g fill="#3FBF6A">
+      <path d="M150 150c-30-30-75-30-100-5 35-8 65 0 100 5z"/>
+      <path d="M150 150c-10-42 15-75 50-80-22 22-35 48-50 80z"/>
+      <path d="M150 150c30-30 80-28 105 0-38-10-70-6-105 0z"/>
+      <path d="M150 150c-38 0-70 25-75 60 18-26 45-45 75-60z"/>
+      <path d="M150 150c38 0 70 25 72 62-18-28-42-48-72-62z"/>
+    </g>
+    <circle cx="146" cy="160" r="8" fill="#9A5F2E"/><circle cx="158" cy="158" r="7" fill="#9A5F2E"/>
+  </g>
+  <g>
+    <path d="M1100 330C1112 270 1098 215 1068 172" fill="none" stroke="#B9773E" stroke-width="14" stroke-linecap="round"/>
+    <g fill="#2D9450">
+      <path d="M1068 172c28-28 70-28 94-4-33-7-61 0-94 4z"/>
+      <path d="M1068 172c8-40-14-70-47-75 21 21 33 45 47 75z"/>
+      <path d="M1068 172c-28-28-74-26-96 0 35-9 65-5 96 0z"/>
+      <path d="M1068 172c36 0 66 23 70 56-17-24-42-42-70-56z"/>
+      <path d="M1068 172c-36 0-64 23-66 58 17-26 39-45 66-58z"/>
+    </g>
+  </g>
+
+  <!-- The lazy river -->
+  <rect x="40" y="300" width="1120" height="272" rx="72" fill="#33BFD3" stroke="#F6D9A6" stroke-width="16"/>
+  <g fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="5" stroke-linecap="round">
+    <path d="M110 360q14-10 28 0t28 0t28 0"/>
+    <path d="M330 345q14-10 28 0t28 0"/>
+    <path d="M820 355q14-10 28 0t28 0t28 0"/>
+    <path d="M1010 410q14-10 28 0t28 0"/>
+    <path d="M90 520q14-10 28 0t28 0t28 0"/>
+    <path d="M380 540q14-10 28 0t28 0"/>
+    <path d="M700 545q14-10 28 0t28 0t28 0"/>
+    <path d="M1020 530q14-10 28 0t28 0"/>
+  </g>
+  <!-- Current arrows: the river keeps you moving -->
+  <g fill="none" stroke="#1E8FA6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M140 430l14 12-14 12M162 430l14 12-14 12"/>
+    <path d="M1040 470l14 12-14 12M1062 470l14 12-14 12"/>
+  </g>
+
+  <!-- Empty tubes floating along -->
+  <g transform="translate(300 450)">
+    <ellipse cy="12" rx="62" ry="12" fill="#1E8FA6" fill-opacity="0.45"/>
+    <ellipse rx="20" ry="6" fill="#1E8FA6"/>
+    <ellipse rx="34" ry="12" fill="none" stroke="#FFC83D" stroke-width="22"/>
+    <ellipse rx="34" ry="12" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-dasharray="13 26"/>
+  </g>
+  <g transform="translate(910 500)">
+    <ellipse cy="12" rx="62" ry="12" fill="#1E8FA6" fill-opacity="0.45"/>
+    <ellipse rx="20" ry="6" fill="#1E8FA6"/>
+    <ellipse rx="34" ry="12" fill="none" stroke="#3FBF6A" stroke-width="22"/>
+    <ellipse rx="34" ry="12" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-dasharray="13 26"/>
+  </g>
+
+  <!-- The birthday floater -->
+  <g transform="translate(600 440) scale(1.4)">
+    <ellipse cy="24" rx="118" ry="18" fill="#1E8FA6" fill-opacity="0.5"/>
+    <ellipse rx="70" ry="13" fill="#1E8FA6"/>
+    <ellipse rx="85" ry="28" fill="none" stroke="#FF6B5B" stroke-width="30"/>
+    <ellipse rx="85" ry="28" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-dasharray="33 66"/>
+
+    <!-- arm resting on the tube -->
+    <path d="M-22-60Q-55-42-76-14" fill="none" stroke="#E8A97E" stroke-width="13" stroke-linecap="round"/>
+    <!-- body -->
+    <rect x="-25" y="-80" width="50" height="88" rx="22" fill="#E8A97E"/>
+    <rect x="-22" y="-62" width="44" height="70" rx="14" fill="#FFC83D"/>
+    <rect x="-7" y="-94" width="14" height="20" fill="#E8A97E"/>
+    <!-- arm up, drink in hand -->
+    <path d="M22-60L50-70L60-104" fill="none" stroke="#E8A97E" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="64" y1="-146" x2="72" y2="-164" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="49" y="-142" width="24" height="36" rx="5" fill="#3D8BFF"/>
+    <rect x="47" y="-148" width="28" height="8" rx="3" fill="#2A67C9"/>
+    <circle cx="58" cy="-108" r="8" fill="#E8A97E"/>
+    <!-- head -->
+    <circle cy="-114" r="24" fill="#E8A97E"/>
+    <rect x="-19" y="-121" width="16" height="10" rx="4" fill="#1B2433"/>
+    <rect x="3" y="-121" width="16" height="10" rx="4" fill="#1B2433"/>
+    <line x1="-4" y1="-117" x2="4" y2="-117" stroke="#1B2433" stroke-width="2.5"/>
+    <path d="M-8-102Q0-95 8-102" fill="none" stroke="#8A4B2E" stroke-width="3" stroke-linecap="round"/>
+    <!-- sun hat -->
+    <ellipse cy="-130" rx="40" ry="9" fill="#F1C46B"/>
+    <path d="M-22-131Q-21-156 0-157Q21-156 22-131Z" fill="#F1C46B"/>
+    <rect x="-22" y="-139" width="44" height="7" fill="#FF6B5B"/>
+
+    <!-- front half of the tube, over the rider's lap -->
+    <g clip-path="url(#front)">
+      <ellipse rx="85" ry="28" fill="none" stroke="#FF6B5B" stroke-width="30"/>
+      <ellipse rx="85" ry="28" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-dasharray="33 66"/>
+    </g>
+    <!-- legs draped over the front -->
+    <path d="M-14 6L-20 22M14 6L20 22" stroke="#3D8BFF" stroke-width="19" stroke-linecap="round"/>
+    <path d="M-20 22L-30 54M20 22L30 54" stroke="#E8A97E" stroke-width="14" stroke-linecap="round"/>
+    <ellipse cx="-33" cy="58" rx="11" ry="6" fill="#E8A97E"/>
+    <ellipse cx="33" cy="58" rx="11" ry="6" fill="#E8A97E"/>
+    <path d="M-50 62q8-6 16 0t16 0M18 62q8-6 16 0t16 0" fill="none" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -10,7 +10,9 @@ locationCity: "Nevada & Utah"
 host: "Michael"
 rsvpUrl: "https://forms.gle/t11tv9HGQCMnooNf6"
 rsvpNote: "Fill out the RSVP form and let Michael know which days you can make it."
-heroImage: "/event-placeholder.svg"
+heroImage: "/michaels-40th-hero.svg"
+# The full invitation lives at its own page (src/pages/michaels-40th.astro).
+inviteUrl: "/michaels-40th/"
 details:
   - "Kid-friendly — pool days, a lazy river, and easy adventures for all ages."
   - "Pack for the desert: sun protection, water shoes for The Narrows, and layers for cool canyon mornings."

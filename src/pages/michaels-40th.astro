@@ -1,0 +1,467 @@
+---
+// Michael's 40th Birthday Trip invitation page — "Let's float into 40!"
+// A standalone, self-styled page (lazy-river theme, same layout as the NYE
+// invitation at /nye-2026/) served at /michaels-40th/.
+// Text lives right in the markup below; edit it there. The full day-by-day
+// plan stays on the event page (src/content/events/michaels-40th-birthday-trip.md),
+// linked from the buttons below.
+// PII: no addresses or guest names here; responses go through the RSVP form.
+import BaseHead from "../components/BaseHead.astro";
+import { getPublishedEvent } from "../lib/events";
+
+// Rendered on each visit so its link-preview tags use the live host.
+export const prerender = false;
+
+const EVENT_SLUG = "michaels-40th-birthday-trip";
+const event = await getPublishedEvent(EVENT_SLUG);
+if (!event) {
+	return new Response("Event not found", { status: 404 });
+}
+
+const PAGE_TITLE = "Michael's 40th Birthday Trip – You're invited";
+const PAGE_DESCRIPTION =
+	"You're invited · Michael's 40th. Lazy rivers in Las Vegas and tubing in Zion, June 15–25, 2027. Join for all of it or just part.";
+// The RSVP link comes from the event file, so changing it there updates this page too.
+const RSVP_URL = event.data.rsvpUrl;
+const ITINERARY_URL = `/events/${EVENT_SLUG}/`;
+
+// Palette
+const CORAL = "#FF6B5B";
+const YELLOW = "#FFC83D";
+const BLUE = "#3D8BFF";
+const GREEN = "#3FBF6A";
+const WATER = "#33BFD3";
+const SAND = "#F6D9A6";
+---
+
+<html lang="en">
+	<head>
+		<BaseHead title={PAGE_TITLE} description={PAGE_DESCRIPTION} />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@500;700;800&display=swap"
+		/>
+	</head>
+	<body class="river">
+		<main class="page">
+			<header class="top">
+				<p class="eyebrow">You're invited · Michael's 40th Birthday Trip</p>
+				<h1>Let's float<br />into 40!</h1>
+			</header>
+
+			<img
+				class="scene"
+				src="/michaels-40th-hero.svg"
+				alt="A person in a sun hat and sunglasses floating in a striped inner tube on a lazy river, drink in hand."
+				width="1200"
+				height="600"
+			/>
+
+			<section class="when" aria-label="When">
+				<p class="when-date">June 15 – 25, 2027</p>
+				<p class="when-time">Las Vegas &amp; Zion · join for all of it or just part</p>
+			</section>
+
+			{
+				RSVP_URL && (
+					<div class="top-rsvp">
+						<a class="rsvp rsvp--top" href={RSVP_URL} target="_blank" rel="noopener">
+							Sign up for the trip
+						</a>
+					</div>
+				)
+			}
+
+			<section class="legs" aria-labelledby="legs-heading">
+				<h2 id="legs-heading">Three legs, one long float</h2>
+				<p class="lede">
+					The party is in Zion. Everything around it is up to you: come for the
+					whole ten days or just the stretch that works for your family.
+				</p>
+				<ol class="leg-list">
+					<li class="leg">
+						<span class="leg-emoji" aria-hidden="true">🎲</span>
+						<h3>Las Vegas · MGM Grand</h3>
+						<p class="leg-dates">Jun 15 – 18</p>
+						<p>Lazy river days and the Strip.</p>
+					</li>
+					<li class="leg leg--zion">
+						<span class="leg-emoji" aria-hidden="true">🏜️</span>
+						<h3>Zion National Park</h3>
+						<p class="leg-dates">Jun 19 – 21</p>
+						<p>The Narrows, tubing, and the big group dinner.</p>
+					</li>
+					<li class="leg">
+						<span class="leg-emoji" aria-hidden="true">🌴</span>
+						<h3>Las Vegas · Mandalay Bay</h3>
+						<p class="leg-dates">Jun 22 – 25</p>
+						<p>More lazy river, then the drive home.</p>
+					</li>
+				</ol>
+			</section>
+
+			<section class="happening" aria-labelledby="happening-heading">
+				<h2 id="happening-heading">What's happening</h2>
+				<ul class="tiles">
+					<li class="tile">
+						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+							<ellipse cx="28" cy="30" rx="16" ry="6" fill="#1E8FA6" />
+							<ellipse cx="28" cy="30" rx="20" ry="10" fill="none" stroke={CORAL} stroke-width="9" />
+							<ellipse
+								cx="28"
+								cy="30"
+								rx="20"
+								ry="10"
+								fill="none"
+								stroke="#FFFFFF"
+								stroke-width="9"
+								stroke-dasharray="8 16"
+							/>
+							<path
+								d="M4 48q6-5 12 0t12 0t12 0t12 0"
+								fill="none"
+								stroke={WATER}
+								stroke-width="3.5"
+								stroke-linecap="round"
+							/>
+						</svg>
+						<div>
+							<h3>Lazy river days</h3>
+							<p>The heart of the trip. Both the MGM Grand and Mandalay Bay pools have a lazy river the kids will float for hours.</p>
+						</div>
+					</li>
+					<li class="tile">
+						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+							<rect x="8" y="22" width="9" height="28" rx="2" fill={BLUE} />
+							<rect x="20" y="10" width="11" height="40" rx="2" fill={CORAL} />
+							<rect x="34" y="16" width="14" height="34" rx="2" fill={GREEN} />
+							<g fill={YELLOW}>
+								<rect x="23" y="15" width="5" height="4" rx="1" />
+								<rect x="23" y="24" width="5" height="4" rx="1" />
+								<rect x="38" y="22" width="6" height="4" rx="1" />
+								<rect x="38" y="31" width="6" height="4" rx="1" />
+								<rect x="10.5" y="28" width="4" height="4" rx="1" />
+							</g>
+						</svg>
+						<div>
+							<h3>Walk the Strip</h3>
+							<p>Evening strolls past the lights and fountains, plus a night at the Fremont Street Experience.</p>
+						</div>
+					</li>
+					<li class="tile">
+						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+							<path d="M4 50L14 8h10l-4 42z" fill={CORAL} />
+							<path d="M52 50L42 8H32l4 42z" fill="#D9573F" />
+							<path d="M20 50c3-10-2-20 3-30s9-8 10-12c1 6-4 10-6 18s4 14 3 24z" fill={WATER} />
+						</svg>
+						<div>
+							<h3>Hike The Narrows</h3>
+							<p>Zion's signature hike: wading up the Virgin River between towering canyon walls.</p>
+						</div>
+					</li>
+					<li class="tile">
+						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+							<path d="M4 34q6-5 12 0t12 0t12 0t12 0" fill="none" stroke={WATER} stroke-width="3.5" stroke-linecap="round" />
+							<path d="M4 44q6-5 12 0t12 0t12 0t12 0" fill="none" stroke={WATER} stroke-width="3.5" stroke-linecap="round" />
+							<ellipse cx="18" cy="24" rx="10" ry="5" fill="none" stroke={YELLOW} stroke-width="6" />
+							<ellipse cx="40" cy="20" rx="10" ry="5" fill="none" stroke={GREEN} stroke-width="6" />
+						</svg>
+						<div>
+							<h3>Tubing in Zion</h3>
+							<p>An easy, splashy afternoon floating the river, a favorite with the younger crew.</p>
+						</div>
+					</li>
+					<li class="tile">
+						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+							<rect x="6" y="12" width="44" height="30" rx="5" fill={BLUE} />
+							<path d="M23 20v14l12-7z" fill="#FFFFFF" />
+							<path d="M20 50h16M28 42v8" stroke={BLUE} stroke-width="4" stroke-linecap="round" />
+						</svg>
+						<div>
+							<h3>Kid movie night</h3>
+							<p>A cozy movie night for the kids, hosted by Michael dressed as Alan from <i>The Hangover</i>.</p>
+						</div>
+					</li>
+					<li class="tile">
+						<svg class="icon" viewBox="0 0 56 56" aria-hidden="true" focusable="false">
+							<path d="M34 8a20 20 0 1 0 14 30A17 17 0 0 1 34 8z" fill="#C9A2FF" />
+							<path d="M43 6l1.8 4.2L49 12l-4.2 1.8L43 18l-1.8-4.2L37 12l4.2-1.8z" fill="#C9A2FF" />
+						</svg>
+						<div>
+							<h3>Stargazing &amp; group dinner</h3>
+							<p>Zion's dark skies after sunset, and the whole crew together for a big dinner.</p>
+						</div>
+					</li>
+				</ul>
+				<a class="itinerary-link" href={ITINERARY_URL}>See the full day-by-day itinerary →</a>
+			</section>
+
+			<section class="cta" aria-labelledby="cta-heading">
+				<h2 id="cta-heading">Grab a tube?</h2>
+				<p>Let Michael know which days you can make it, how many are coming, and what you're in for.</p>
+				{
+					RSVP_URL && (
+						<a class="rsvp" href={RSVP_URL} target="_blank" rel="noopener">
+							Sign up for the trip
+						</a>
+					)
+				}
+				<p class="cta-more">
+					Hotels, packing list, costs and FAQs are on the <a href={ITINERARY_URL}>trip page</a>.
+				</p>
+			</section>
+		</main>
+	</body>
+</html>
+
+<style define:vars={{ sand: SAND }}>
+	.river {
+		--deep: #0a4d5c;
+		--tile: #0f6676;
+		--tile-text: #cdeef2;
+		--yellow: #ffc83d;
+		--coral: #ff6b5b;
+		--slate: #2f5d67;
+		background: var(--deep);
+		color: #ffffff;
+		font-family: "Nunito", system-ui, sans-serif;
+		font-weight: 500;
+		font-size: 18px;
+		line-height: 1.55;
+	}
+	.page {
+		width: 940px;
+		max-width: 100%;
+		box-sizing: border-box;
+		margin: 0 auto;
+		padding: 2rem 1rem 3rem;
+		text-align: center;
+	}
+	h1,
+	h2,
+	h3,
+	.when-date {
+		font-family: "Fredoka", "Nunito", system-ui, sans-serif;
+		font-weight: 700;
+	}
+	p {
+		margin: 0;
+	}
+
+	/* --- Heading --- */
+	.top {
+		padding: 2rem 0 0.5rem;
+	}
+	.eyebrow {
+		color: var(--yellow);
+		text-transform: uppercase;
+		letter-spacing: 0.18em;
+		font-weight: 800;
+		font-size: 0.85rem;
+		margin-bottom: 0.9rem;
+	}
+	.top h1 {
+		color: #ffffff;
+		font-size: clamp(2.6rem, 10vw, 4.6rem);
+		line-height: 1.05;
+		margin: 0;
+	}
+
+	/* --- Lazy river illustration --- */
+	.scene {
+		display: block;
+		width: 100%;
+		height: auto;
+		margin: 0.5rem auto 1.75rem;
+	}
+
+	/* --- When card --- */
+	.when {
+		background: #ffffff;
+		color: var(--deep);
+		border-radius: 26px;
+		padding: 1.4rem 1.5rem;
+		max-width: 560px;
+		margin: 0 auto 1.25rem;
+	}
+	.when-date {
+		font-size: clamp(1.6rem, 6vw, 2.1rem);
+		line-height: 1.2;
+		color: var(--deep);
+	}
+	.when-time {
+		margin-top: 0.35rem;
+		font-weight: 800;
+		color: var(--slate);
+		font-size: 1.05rem;
+	}
+
+	/* --- RSVP button under the When card --- */
+	.top-rsvp {
+		margin: 0 0 2.75rem;
+	}
+	.rsvp.rsvp--top {
+		margin: 0;
+		background: var(--yellow);
+		color: var(--deep);
+	}
+	.rsvp.rsvp--top:hover {
+		background: #ffd76a;
+		color: var(--deep);
+	}
+	.rsvp.rsvp--top:focus-visible {
+		outline-color: var(--yellow);
+	}
+
+	/* --- Section headings --- */
+	.legs h2,
+	.happening h2 {
+		color: var(--yellow);
+		font-size: clamp(1.8rem, 6vw, 2.4rem);
+		margin: 0 0 1rem;
+	}
+
+	/* --- Three legs --- */
+	.lede {
+		max-width: 34em;
+		margin: 0 auto 1.4rem;
+		color: var(--tile-text);
+	}
+	.leg-list {
+		list-style: none;
+		margin: 0 0 2.75rem;
+		padding: 0;
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 1rem;
+	}
+	.leg {
+		background: var(--sand);
+		color: var(--deep);
+		border-radius: 22px;
+		padding: 1.2rem 1.25rem;
+		margin: 0;
+	}
+	.leg--zion {
+		background: var(--coral);
+		color: #ffffff;
+	}
+	.leg-emoji {
+		font-size: 1.8rem;
+		line-height: 1;
+	}
+	.leg h3 {
+		font-size: 1.25rem;
+		line-height: 1.25;
+		margin: 0.4rem 0 0.1rem;
+		color: inherit;
+	}
+	.leg-dates {
+		font-weight: 800;
+		margin-bottom: 0.3rem;
+	}
+
+	/* --- What's happening --- */
+	.tiles {
+		list-style: none;
+		margin: 0 0 1.5rem;
+		padding: 0;
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 1rem;
+		text-align: left;
+	}
+	.tile {
+		display: flex;
+		align-items: flex-start;
+		gap: 1rem;
+		background: var(--tile);
+		border-radius: 22px;
+		padding: 1.2rem 1.25rem;
+		margin: 0;
+	}
+	.icon {
+		flex: 0 0 56px;
+		width: 56px;
+		height: 56px;
+	}
+	.tile h3 {
+		color: #ffffff;
+		font-size: 1.3rem;
+		line-height: 1.25;
+		margin: 0.1rem 0 0.3rem;
+	}
+	.tile p {
+		color: var(--tile-text);
+		font-size: 1rem;
+	}
+	.itinerary-link {
+		display: inline-block;
+		margin: 0 0 2.75rem;
+		color: var(--yellow);
+		font-weight: 800;
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+	.itinerary-link:hover {
+		color: #ffd76a;
+	}
+
+	/* --- Call to action --- */
+	.cta {
+		background: var(--yellow);
+		color: var(--deep);
+		border-radius: 28px;
+		padding: 2rem 1.5rem;
+	}
+	.cta h2 {
+		color: var(--deep);
+		font-size: clamp(1.8rem, 6vw, 2.4rem);
+		margin: 0 0 0.5rem;
+	}
+	.cta p {
+		max-width: 34em;
+		margin: 0 auto;
+		font-weight: 700;
+	}
+	.rsvp {
+		display: inline-block;
+		margin: 1.4rem 0 0.9rem;
+		padding: 0.85em 1.8em;
+		border-radius: 999px;
+		background: var(--deep);
+		color: #ffffff;
+		font-weight: 800;
+		font-size: 1.1rem;
+		text-decoration: none;
+	}
+	.rsvp:hover {
+		background: var(--tile);
+		color: #ffffff;
+	}
+	.rsvp:focus-visible {
+		outline: 3px solid var(--deep);
+		outline-offset: 4px;
+	}
+	.cta-more {
+		font-size: 0.95rem;
+	}
+	.cta-more a {
+		color: var(--deep);
+		font-weight: 800;
+	}
+
+	@media (min-width: 700px) {
+		.page {
+			padding: 3rem 1.5rem 4rem;
+		}
+		.leg-list {
+			grid-template-columns: repeat(3, 1fr);
+		}
+		.tiles {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+</style>
