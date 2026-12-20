@@ -8,8 +8,8 @@ endDate: 2027-06-25
 locationName: "Las Vegas & Zion National Park"
 locationCity: "Nevada & Utah"
 host: "Michael"
-rsvpUrl: "https://forms.gle/t11tv9HGQCMnooNf6"
-rsvpNote: "Fill out the RSVP form and let Michael know which days you can make it."
+rsvpUrl: "https://tally.so/r/Dq1Rrb"
+rsvpNote: "Fill out the sign-up form and let Michael know which days you can make it."
 heroImage: "/michaels-40th-hero.svg"
 # The full invitation lives at its own page (src/pages/michaels-40th.astro).
 inviteUrl: "/michaels-40th/"
@@ -18,6 +18,9 @@ details:
   - "Pack for the desert: sun protection, water shoes for The Narrows, and layers for cool canyon mornings."
   - "Join for the whole ten days or just the part that works for you."
 ---
+
+**📝 [Sign up for the trip →](https://tally.so/r/Dq1Rrb)** Tell us which parts
+you're joining, how many are coming, and what you're in for.
 
 > **The party is in Zion — but the rest of the trip is up to you.** The one place
 > we're all coming together is Zion National Park. Everything around it is a
@@ -269,6 +272,31 @@ these we can actually pull off:
 It's a lot to get everyone's vacations to line up — but that's exactly the point.
 Bring a group together and we can do more than any one family would on its own.
 
+## Helpful Links
+
+Quick how-tos and official pages for planning your part of the trip.
+
+### How-tos
+
+- 🥤 [How to make a Vegas road soda](#vegas-road-soda) — Pedialyte, your
+  favorite booze, and a big lidded tumbler (grown-ups only).
+
+### Las Vegas
+
+- 🎆 [Fremont Street Experience](https://vegasexperience.com/) — light-canopy
+  show schedules, events, and parking downtown.
+- 🔮 [The Sphere: what to know](https://www.visitlasvegas.com/experience/post/las-vegas-sphere-everything-you-need-to-know)
+  — the official Las Vegas visitor guide to the Sphere and its shows.
+
+### Zion
+
+- 🏜️ [Zion: Plan Your Visit](https://www.nps.gov/zion/planyourvisit/index.htm)
+  — the National Park Service's official planning page.
+- 🚌 [Zion Canyon shuttle](https://www.nps.gov/zion/planyourvisit/zion-canyon-shuttle-system.htm)
+  — how the free park shuttle works and its current schedule.
+- 🥾 [The Narrows from the Bottom Up](https://www.nps.gov/zion/planyourvisit/narrowsbottomup.htm)
+  — the park's guide to the Narrows day hike we're planning.
+
 ## FAQs
 
 **Do I have to visit the whole trip?**
@@ -292,3 +320,8 @@ Hoping to see inside the Sphere, find a great restaurant to try, and explore the
 Strip with a band of people — maybe a dress-up theme. I don't know. It's a lot to
 get people to align their vacation, but hopefully by bringing a group together we
 can do more.
+
+## Sign Up
+
+**📝 [Sign up for the trip →](https://tally.so/r/Dq1Rrb)** Tell us which parts
+you're joining, how many are coming, and what you're in for.
