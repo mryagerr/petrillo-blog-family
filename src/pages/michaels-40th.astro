@@ -182,6 +182,7 @@ const SAND = "#F6D9A6";
 						<div>
 							<h3>Kid movie night</h3>
 							<p>A cozy movie night for the kids, hosted by Michael dressed as Alan from <i>The Hangover</i>.</p>
+							<a class="tile-link" href={`${ITINERARY_URL}#kid-movie-night`}>See the photo →</a>
 						</div>
 					</li>
 					<li class="tile">
@@ -399,6 +400,17 @@ const SAND = "#F6D9A6";
 	.tile p {
 		color: var(--tile-text);
 		font-size: 1rem;
+	}
+	.tile-link {
+		display: inline-block;
+		margin-top: 0.5rem;
+		color: var(--yellow);
+		font-weight: 800;
+		font-size: 1rem;
+		text-underline-offset: 3px;
+	}
+	.tile-link:hover {
+		color: #ffd76a;
 	}
 	.itinerary-link {
 		display: inline-block;
