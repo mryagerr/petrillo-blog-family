@@ -8,8 +8,8 @@ endDate: 2027-06-25
 locationName: "Las Vegas & Zion National Park"
 locationCity: "Nevada & Utah"
 host: "Michael"
-rsvpUrl: "https://forms.gle/t11tv9HGQCMnooNf6"
-rsvpNote: "Fill out the RSVP form and let Michael know which days you can make it."
+rsvpUrl: "https://tally.so/r/Dq1Rrb"
+rsvpNote: "Fill out the sign-up form and let Michael know which days you can make it."
 heroImage: "/michaels-40th-hero.svg"
 # The full invitation lives at its own page (src/pages/michaels-40th.astro).
 inviteUrl: "/michaels-40th/"
