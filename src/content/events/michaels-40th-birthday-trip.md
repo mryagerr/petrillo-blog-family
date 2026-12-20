@@ -19,6 +19,9 @@ details:
   - "Join for the whole ten days or just the part that works for you."
 ---
 
+**📝 [Sign up for the trip →](https://tally.so/r/Dq1Rrb)** Tell us which parts
+you're joining, how many are coming, and what you're in for.
+
 > **The party is in Zion — but the rest of the trip is up to you.** The one place
 > we're all coming together is Zion National Park. Everything around it is a
 > choose-what-makes-the-most-sense-for-you affair, so join for the whole ten days
@@ -317,3 +320,8 @@ Hoping to see inside the Sphere, find a great restaurant to try, and explore the
 Strip with a band of people — maybe a dress-up theme. I don't know. It's a lot to
 get people to align their vacation, but hopefully by bringing a group together we
 can do more.
+
+## Sign Up
+
+**📝 [Sign up for the trip →](https://tally.so/r/Dq1Rrb)** Tell us which parts
+you're joining, how many are coming, and what you're in for.
