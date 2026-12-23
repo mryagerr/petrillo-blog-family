@@ -1,19 +1,32 @@
 ---
 import { SITE_TITLE } from "../consts";
+
+// Guests who opened an invitation don't have the family link, so links to the
+// rest of the site would only lead them to a locked page. They just see the name.
+const { wholeSite } = Astro.locals;
 ---
 
 <header>
-	<nav>
-		<a href="/" class="site-title">
-			<span aria-hidden="true">🌿</span>
-			{SITE_TITLE}
-		</a>
-		<div class="links">
-			<a href="/#upcoming">Upcoming</a>
-			<a href="/#past">Past</a>
-			<a href="/calendar.ics" class="subscribe">Subscribe</a>
-			<a href="/library/" class="library" aria-label="Movie Library"><span class="long">Movie Library</span><span class="short" aria-hidden="true">Movies</span></a>
-		</div>
+	<nav aria-label="Main">
+		{
+			wholeSite ? (
+				<a href="/" class="site-title">
+					<span aria-hidden="true">🌿</span> {SITE_TITLE}
+				</a>
+			) : (
+				<span class="site-title">
+					<span aria-hidden="true">🌿</span> {SITE_TITLE}
+				</span>
+			)
+		}
+		{
+			wholeSite && (
+				<div class="links">
+					<a href="/library/">Movies</a>
+					<a href="/subscribe/">Subscribe</a>
+				</div>
+			)
+		}
 	</nav>
 </header>
 
@@ -28,24 +41,20 @@ import { SITE_TITLE } from "../consts";
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		flex-wrap: wrap;
 		gap: 0.5rem;
 		max-width: 1040px;
 		margin: 0 auto;
 	}
 	.site-title {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.4rem;
-		padding: 0.9em 0;
+		padding: 0.8em 0;
 		font-size: 1.15rem;
 		font-weight: 700;
+		line-height: 1.2;
 		color: rgb(var(--black));
 		text-decoration: none;
 	}
 	.links {
 		display: flex;
-		flex-wrap: wrap;
 		gap: 0.3rem;
 	}
 	.links a {
@@ -53,35 +62,25 @@ import { SITE_TITLE } from "../consts";
 		color: rgb(var(--gray-dark));
 		text-decoration: none;
 		font-weight: 700;
-		border-bottom: 3px solid transparent;
+		border-block: 3px solid transparent;
 	}
 	.links a:hover {
-		color: var(--accent);
-		border-bottom-color: var(--accent);
-	}
-	.links a.subscribe {
 		color: var(--accent-dark);
-	}
-	.links a .short {
-		display: none;
+		border-bottom-color: var(--accent);
 	}
 	@media (max-width: 480px) {
 		header {
 			padding: 0 1em;
 		}
+		.site-title {
+			font-size: 1.05rem;
+		}
 		.links {
 			gap: 0;
 		}
 		.links a {
-			padding: 0.6em 0.45em;
+			padding: 0.8em 0.5em;
 			font-size: 0.95rem;
-		}
-		/* Keep all four links on one row on phones. */
-		.links a .long {
-			display: none;
-		}
-		.links a .short {
-			display: inline;
 		}
 	}
 </style>

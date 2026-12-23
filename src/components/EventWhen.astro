@@ -1,43 +1,17 @@
 ---
 import type { EventEntry } from "../lib/events";
+import { longWhen } from "../lib/dates";
 
 interface Props {
 	event: EventEntry;
 }
 
 const { event } = Astro.props;
-const { eventDate, endDate, startTime, endTime, tbd } = event.data;
-
-const fmt = (d: Date) =>
-	d.toLocaleDateString("en-us", {
-		weekday: "long",
-		month: "long",
-		day: "numeric",
-		year: "numeric",
-		// Frontmatter dates are stored as midnight UTC; format them in UTC so
-		// the calendar day never shifts with the server's time zone.
-		timeZone: "UTC",
-	});
-
-let whenText: string;
-if (tbd || !eventDate) {
-	whenText = "Date TBD — check back soon";
-} else if (endDate && endDate.valueOf() !== eventDate.valueOf()) {
-	whenText = `${fmt(eventDate)} – ${fmt(endDate)}`;
-} else {
-	whenText = fmt(eventDate);
-	if (startTime) {
-		whenText += ` · ${startTime}`;
-		if (endTime) whenText += ` – ${endTime}`;
-	} else {
-		whenText += " · All day";
-	}
-}
 ---
 
 <p class="when">
 	<span aria-hidden="true">🗓️</span>
-	<span>{whenText}</span>
+	<span>{longWhen(event.data)}</span>
 </p>
 
 <style>

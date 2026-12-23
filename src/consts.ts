@@ -12,17 +12,21 @@ export const SITE_DESCRIPTION =
 export const SITE_TIMEZONE = "America/Los_Angeles";
 
 // ---------------------------------------------------------------------------
-// Access / privacy model
+// Who can see the site
 // ---------------------------------------------------------------------------
-// "public"  – the site is reachable by anyone with the link. Private home
-//             addresses, exact map pins, and photo galleries stay hidden.
-// "gated"   – the site sits behind a password / invite gate (e.g. Cloudflare
-//             Access). Full addresses, map links, and galleries are revealed.
+// "family-link" – the site opens for people who have the family link (the one
+//                 you text them). Invitations open for everyone. People with
+//                 the link also see photos and home addresses.
+// "public"      – no lock: every page opens for anyone. Private home addresses
+//                 and photo galleries stay hidden. Use this to turn the lock off.
+// "gated"       – some other lock is in front of the whole site (e.g. Cloudflare
+//                 Access), so everything is shown to whoever gets through.
 //
-// IMPORTANT: only switch this to "gated" AFTER you have actually put an access
-// gate in front of the site at the hosting layer. See README.md → "Public vs
-// gated mode". Setting it to "gated" on an open URL would expose private info.
-export const ACCESS_MODE: "public" | "gated" = "public";
+// IMPORTANT: only use "gated" if that other lock is really there. On an open
+// site it would show private addresses to everyone. To change the family link
+// itself, see README.md → "The family link".
+export type AccessMode = "family-link" | "public" | "gated";
+export const ACCESS_MODE = "family-link" as AccessMode;
 
 // ---------------------------------------------------------------------------
 // How people respond & reach the organizer (routed through a form / alias,
@@ -32,10 +36,10 @@ export const ORGANIZER_NAME = "Michael";
 // A form URL or shared alias. Replace with your real RSVP/contact form or a
 // mailto to a shared family alias (not a personal address).
 export const CONTACT_URL = "mailto:events@petrillo.vip";
-export const RSVP_INSTRUCTION =
-	"Tap “RSVP” on any event to let the host know you're coming.";
 export const PRIVACY_NOTE =
 	"We keep home addresses private — you'll get the full address after you RSVP.";
+// How the family signs off (the year-in-review page).
+export const SIGN_OFF = "Michael, Brittany, and the boys";
 
 // ---------------------------------------------------------------------------
 // Event types: emoji icon + warm color tag for each category.

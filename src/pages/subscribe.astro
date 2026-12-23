@@ -1,0 +1,150 @@
+---
+// How to get every new event in your own calendar. The address carries the
+// family key, because calendar apps fetch it without your phone's cookie.
+import BaseHead from "../components/BaseHead.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import { SITE_TITLE } from "../consts";
+import { shareUrl } from "../lib/access";
+
+export const prerender = false;
+
+const feed = shareUrl("/calendar.ics", Astro.url.origin, {
+	familyKey: Astro.locals.familyKey,
+	openPage: false,
+});
+const webcal = feed.replace(/^https?:/, "webcal:");
+const google = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead
+			title={`Subscribe · ${SITE_TITLE}`}
+			description="Get every new family event in your own calendar."
+		/>
+	</head>
+	<body>
+		<Header />
+		<main>
+			<h1>Every event, in your calendar</h1>
+			<p>
+				Set this up once. When something new goes on the site, or a time
+				changes, your calendar picks it up within a day or so.
+			</p>
+
+			<section>
+				<h2>iPhone, iPad or Mac</h2>
+				<p>Tap the button, then tap <b>Subscribe</b>.</p>
+				<a class="button" href={webcal}>Subscribe</a>
+			</section>
+
+			<section>
+				<h2>Google Calendar</h2>
+				<p>
+					Do this one on a computer; the phone app can't add calendars. It shows
+					up on your phone afterwards.
+				</p>
+				<a class="button" href={google} target="_blank" rel="noopener">Add to Google Calendar</a>
+			</section>
+
+			<section>
+				<h2>Outlook or anything else</h2>
+				<p>Look for “add a calendar from the web” and paste this address:</p>
+				<div class="copy">
+					<input type="text" readonly value={feed} aria-label="Calendar address" />
+					<button class="button" type="button" data-copy>Copy</button>
+				</div>
+			</section>
+
+			<p class="note">
+				This address opens the family calendar, so please don't post it anywhere
+				public.
+			</p>
+		</main>
+		<Footer />
+	</body>
+</html>
+
+<script>
+	const field = document.querySelector<HTMLInputElement>(".copy input");
+	const button = document.querySelector<HTMLButtonElement>("[data-copy]");
+	field?.addEventListener("focus", () => field.select());
+	button?.addEventListener("click", async () => {
+		if (!field) return;
+		try {
+			await navigator.clipboard.writeText(field.value);
+			button.textContent = "Copied";
+		} catch {
+			field.select();
+			button.textContent = "Press Copy";
+		}
+		setTimeout(() => (button.textContent = "Copy"), 2500);
+	});
+</script>
+
+<style>
+	main {
+		width: 38rem;
+		box-sizing: border-box;
+		padding-bottom: 2.5rem;
+		line-height: 1.55;
+	}
+	h1 {
+		margin: 1rem 0 0.6rem;
+		font-size: clamp(1.8rem, 7vw, 2.4rem);
+	}
+	section {
+		margin-top: 1rem;
+		padding: 1rem 1.2rem 1.2rem;
+		border-radius: 16px;
+		background: white;
+		box-shadow: 0 0 0 1px rgb(var(--gray-light));
+	}
+	h2 {
+		margin: 0 0 0.3rem;
+		font-size: 1.2rem;
+	}
+	p {
+		margin: 0;
+	}
+	section p {
+		margin-bottom: 0.8rem;
+	}
+	.button {
+		display: inline-block;
+		padding: 0.55em 1.2em;
+		border: 0;
+		border-radius: 10px;
+		background: var(--accent-dark);
+		color: white;
+		font: inherit;
+		font-weight: 700;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.button:hover {
+		background: var(--accent);
+		color: white;
+	}
+	.copy {
+		display: flex;
+		gap: 0.5rem;
+	}
+	.copy input {
+		flex: 1;
+		min-width: 0;
+		padding: 0.5em 0.7em;
+		border: 2px solid rgb(var(--gray-light));
+		border-radius: 10px;
+		background: rgb(var(--cream));
+		color: rgb(var(--gray-dark));
+		font: inherit;
+		font-size: 16px;
+	}
+	.note {
+		margin-top: 1.2rem;
+		font-size: 0.95rem;
+	}
+</style>

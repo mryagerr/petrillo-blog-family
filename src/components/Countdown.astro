@@ -1,149 +1,99 @@
 ---
 import type { EventEntry } from "../lib/events";
-import { eventLink, eventStartInstant } from "../lib/events";
+import { countdownInstant } from "../lib/dates";
 
 interface Props {
 	event: EventEntry;
-	// Small label above the clock. Defaults to the homepage wording.
-	eyebrow?: string;
-	// Show the event title (linked) above the clock. Turn off on a page that
-	// already shows the title (e.g. the event's own page).
-	showTitle?: boolean;
 }
 
-const { event, eyebrow = "Next up", showTitle = true } = Astro.props;
 // Counts down to the event's startTime (or 9 AM for all-day events), in the
-// family's time zone (SITE_TIMEZONE in consts.ts).
-const target = eventStartInstant(event);
-const dated = !!target;
-const iso = target?.toISOString();
-const url = eventLink(event);
+// family's time zone (SITE_TIMEZONE in consts.ts). The numbers are worked out
+// here too, so the card is right even before the script starts ticking.
+const { event } = Astro.props;
+const target = countdownInstant(event.data);
+const left = target ? Math.max(0, target.valueOf() - Date.now()) : 0;
+const units = [
+	{ key: "days", label: "days", value: Math.floor(left / 86_400_000) },
+	{ key: "hours", label: "hrs", value: Math.floor(left / 3_600_000) % 24 },
+	{ key: "mins", label: "min", value: Math.floor(left / 60_000) % 60 },
+	{ key: "secs", label: "sec", value: Math.floor(left / 1000) % 60 },
+];
 ---
 
 {
-	dated && (
-		<section class="countdown" aria-label="Countdown to the next event">
-			<p class="cd-eyebrow">{eyebrow}</p>
-			{showTitle && (
-				<h2 class="cd-title"><a href={url}>{event.data.title}</a></h2>
-			)}
-			<div class="cd-clock" data-target={iso} role="timer" aria-live="off">
-				<div class="cd-unit"><span class="cd-num" data-days>–</span><span class="cd-lbl">days</span></div>
-				<div class="cd-unit"><span class="cd-num" data-hours>–</span><span class="cd-lbl">hrs</span></div>
-				<div class="cd-unit"><span class="cd-num" data-mins>–</span><span class="cd-lbl">min</span></div>
-				<div class="cd-unit"><span class="cd-num" data-secs>–</span><span class="cd-lbl">sec</span></div>
-			</div>
-		</section>
+	target && (
+		<div class="clock" data-countdown={target.toISOString()} role="timer" aria-label={`Countdown to ${event.data.title}`}>
+			{units.map((u) => (
+				<div class="unit" data-unit={u.key}>
+					<span class="num">{u.value}</span>
+					<span class="lbl">{u.label}</span>
+				</div>
+			))}
+			<p class="here" hidden={left > 0}>
+				🎉 It's here. See you there!
+			</p>
+		</div>
 	)
 }
 
 <style>
-	.countdown {
-		text-align: center;
-		padding: 2.5rem 1.5rem;
-		margin-bottom: 3rem;
-		border-radius: 20px;
-		background: linear-gradient(135deg, var(--accent), var(--accent-dark));
-		color: white;
-	}
-	.cd-eyebrow {
-		margin: 0;
-		text-transform: uppercase;
-		letter-spacing: 0.12em;
-		font-size: 0.85rem;
-		font-weight: 700;
-		opacity: 0.85;
-	}
-	/* When there's no title (e.g. on the event's own page), give the eyebrow
-	   some breathing room above the clock. */
-	.countdown:not(:has(.cd-title)) .cd-eyebrow {
-		margin-bottom: 1.3rem;
-	}
-	.cd-title {
-		margin: 0.2rem 0 1.3rem;
-		font-size: 2rem;
-		line-height: 1.1;
-	}
-	.cd-title a {
-		color: white;
-		text-decoration: none;
-	}
-	.cd-title a:hover {
-		text-decoration: underline;
-	}
-	.cd-clock {
+	.clock {
 		display: flex;
-		justify-content: center;
-		gap: 1rem;
-		flex-wrap: wrap;
+		gap: 0.5rem;
 	}
-	.cd-unit {
+	.unit {
+		flex: 1;
 		display: flex;
 		flex-direction: column;
-		min-width: 4.2rem;
-		padding: 0.6rem 0.4rem;
+		align-items: center;
+		max-width: 6rem;
+		padding: 0.5rem 0.25rem 0.4rem;
 		border-radius: 12px;
-		background: rgba(255, 255, 255, 0.15);
+		background: #fbeee3;
+		color: var(--accent-dark);
+		line-height: 1.1;
 	}
-	.cd-num {
-		font-size: 2.2rem;
+	.num {
+		font-size: 1.7rem;
 		font-weight: 700;
-		line-height: 1;
 		font-variant-numeric: tabular-nums;
 	}
-	.cd-lbl {
-		margin-top: 0.3rem;
-		font-size: 0.75rem;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		opacity: 0.85;
+	.lbl {
+		font-size: 0.8rem;
 	}
-	@media (max-width: 720px) {
-		.cd-unit {
-			min-width: 3.6rem;
-		}
-		.cd-num {
-			font-size: 1.7rem;
-		}
+	.here {
+		margin: 0;
+		font-weight: 700;
+		color: var(--accent-dark);
+	}
+	.clock:has(.here:not([hidden])) .unit {
+		display: none;
 	}
 </style>
 
 <script>
-	function initCountdown() {
-		const clock = document.querySelector<HTMLElement>(".cd-clock[data-target]");
-		if (!clock) return;
-		const targetIso = clock.getAttribute("data-target");
-		if (!targetIso) return;
-		const target = new Date(targetIso).getTime();
-
-		const numEl = (attr: string) =>
-			clock.querySelector<HTMLElement>(`[data-${attr}]`);
-		const els = {
-			days: numEl("days"),
-			hours: numEl("hours"),
-			mins: numEl("mins"),
-			secs: numEl("secs"),
+	for (const clock of document.querySelectorAll<HTMLElement>("[data-countdown]")) {
+		const target = Date.parse(clock.dataset.countdown ?? "");
+		if (Number.isNaN(target)) continue;
+		const show = (unit: string, value: number) => {
+			const el = clock.querySelector(`[data-unit="${unit}"] .num`);
+			if (el) el.textContent = String(value);
 		};
-
-		function tick() {
-			const diff = target - Date.now();
-			if (diff <= 0) {
-				clock.innerHTML = "<p class='cd-now'>🎉 It's here — see you there!</p>";
+		const tick = () => {
+			const left = target - Date.now();
+			if (left <= 0) {
+				for (const u of clock.querySelectorAll<HTMLElement>("[data-unit]")) u.style.display = "none";
+				const here = clock.querySelector<HTMLElement>(".here");
+				if (here) here.hidden = false;
 				return;
 			}
-			const s = Math.floor(diff / 1000);
-			const days = Math.floor(s / 86400);
-			const hours = Math.floor((s % 86400) / 3600);
-			const mins = Math.floor((s % 3600) / 60);
-			const secs = s % 60;
-			if (els.days) els.days.textContent = String(days);
-			if (els.hours) els.hours.textContent = String(hours);
-			if (els.mins) els.mins.textContent = String(mins);
-			if (els.secs) els.secs.textContent = String(secs);
-			requestAnimationFrame(() => setTimeout(tick, 1000));
-		}
+			const s = Math.floor(left / 1000);
+			show("days", Math.floor(s / 86400));
+			show("hours", Math.floor(s / 3600) % 24);
+			show("mins", Math.floor(s / 60) % 60);
+			show("secs", s % 60);
+			setTimeout(tick, 1000 - (Date.now() % 1000));
+		};
 		tick();
 	}
-	initCountdown();
-	document.addEventListener("astro:page-load", initCountdown);
 </script>

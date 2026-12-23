@@ -1,0 +1,144 @@
+---
+// The big card at the top of the homepage: the next event, with everything
+// needed to say yes to it.
+import type { EventEntry } from "../lib/events";
+import { eventLink, statusOf } from "../lib/events";
+import { whenLines } from "../lib/dates";
+import CalendarButtons from "./CalendarButtons.astro";
+import Countdown from "./Countdown.astro";
+import EventLocation from "./EventLocation.astro";
+import HeroImage from "./HeroImage.astro";
+import RsvpButton from "./RsvpButton.astro";
+
+interface Props {
+	event: EventEntry;
+}
+
+const { event } = Astro.props;
+const { title, heroImage, heroAnimation, inviteUrl } = event.data;
+const url = eventLink(event);
+const status = statusOf(event);
+---
+
+<article class="feature">
+	{
+		heroImage && (
+			<a href={url} class="picture" tabindex="-1" aria-hidden="true">
+				<HeroImage src={heroImage} animation={heroAnimation} />
+			</a>
+		)
+	}
+	<div class="body">
+		<p class="eyebrow">{status === "now" ? "Happening now" : "Next up"}</p>
+		<h2><a href={url}>{title}</a></h2>
+		<div class="facts">
+			{whenLines(event.data).map((line) => (
+				<p class="when">{line}</p>
+			))}
+			<EventLocation event={event} />
+		</div>
+		{status === "upcoming" && <Countdown event={event} />}
+	</div>
+	<div class="foot">
+		<div class="actions">
+			<RsvpButton event={event} brief />
+			<a class="more" href={url}>{inviteUrl ? "Invitation" : "Details"}</a>
+		</div>
+		<CalendarButtons event={event} />
+	</div>
+</article>
+
+<style>
+	.feature {
+		overflow: hidden;
+		border-radius: 20px;
+		background: white;
+		box-shadow:
+			0 0 0 1px rgb(var(--gray-light)),
+			0 10px 30px rgba(var(--gray), 18%);
+	}
+	.picture :global(img) {
+		display: block;
+		width: 100%;
+		aspect-ratio: 2 / 1;
+		object-fit: cover;
+		border-radius: 0;
+	}
+	.body,
+	.foot {
+		display: flex;
+		flex-direction: column;
+		gap: 0.9rem;
+		padding: 1.1rem 1.25rem 0;
+	}
+	.foot {
+		padding: 0.9rem 1.25rem 1.35rem;
+	}
+	.eyebrow {
+		margin: 0 0 -0.75rem;
+		font-size: 0.85rem;
+		font-weight: 700;
+		color: var(--accent-dark);
+	}
+	h2 {
+		margin: 0;
+		font-size: 1.75rem;
+		line-height: 1.15;
+	}
+	h2 a {
+		color: rgb(var(--black));
+		text-decoration: none;
+	}
+	h2 a:hover {
+		color: var(--accent-dark);
+	}
+	.facts {
+		font-size: 1rem;
+		line-height: 1.45;
+	}
+	.when {
+		margin: 0;
+		font-weight: 700;
+		color: rgb(var(--black));
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.6rem 1rem;
+	}
+	.more {
+		padding: 0.4em 1.1em;
+		border: 2px solid rgb(var(--gray-light));
+		border-radius: 10px;
+		font-weight: 700;
+		color: var(--accent-dark);
+		text-decoration: none;
+	}
+	.more:hover {
+		border-color: var(--accent);
+	}
+	/* Wide screens: the whole drawing on the left, buttons in one row below. */
+	@media (min-width: 800px) {
+		.feature {
+			display: grid;
+			grid-template-columns: 1.2fr 1fr;
+		}
+		.picture :global(img) {
+			height: 100%;
+			aspect-ratio: auto;
+		}
+		.body {
+			justify-content: center;
+			padding: 1rem 2rem;
+		}
+		.foot {
+			grid-column: 1 / -1;
+			flex-direction: row;
+			align-items: center;
+			justify-content: space-between;
+			padding: 1.1rem 2rem;
+			border-top: 1px solid rgb(var(--gray-light));
+		}
+	}
+</style>

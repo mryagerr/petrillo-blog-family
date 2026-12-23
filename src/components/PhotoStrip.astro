@@ -1,0 +1,86 @@
+---
+// The event's real photos: a strip to swipe through, each opening full size.
+// Shows nothing until there are photos (add them with scripts/add-photos.mjs),
+// and never to someone without the family link.
+import { hasPhotos, photosFor } from "../lib/photos";
+
+interface Props {
+	eventId: string;
+	heading?: string;
+}
+
+const { eventId, heading = "Photos" } = Astro.props;
+const photos = photosFor(eventId, Astro.locals.unlocked);
+---
+
+{
+	photos.length > 0 ? (
+		<section class="photos" aria-labelledby={`photos-${eventId}`}>
+			<h2 id={`photos-${eventId}`}>{heading}</h2>
+			<ul>
+				{photos.map((photo) => (
+					<li>
+						<a href={photo.src} target="_blank" rel="noopener">
+							<img
+								src={photo.thumb}
+								alt={photo.alt}
+								width={photo.width}
+								height={photo.height}
+								loading="lazy"
+								decoding="async"
+							/>
+						</a>
+					</li>
+				))}
+			</ul>
+		</section>
+	) : (
+		hasPhotos(eventId) && (
+			<p class="locked">
+				<span aria-hidden="true">📸</span> There are photos from this one. Open them
+				with the family link.
+			</p>
+		)
+	)
+}
+
+<style>
+	h2 {
+		margin: 0 0 0.6rem;
+		font-size: 1.35rem;
+	}
+	ul {
+		display: flex;
+		gap: 0.6rem;
+		margin: 0 -1rem;
+		padding: 0 1rem 0.6rem;
+		overflow-x: auto;
+		list-style: none;
+		scroll-snap-type: x proximity;
+	}
+	li {
+		flex: none;
+		scroll-snap-align: center;
+	}
+	img {
+		display: block;
+		width: auto;
+		height: 15rem;
+		max-width: 82vw;
+		object-fit: cover;
+		border-radius: 14px;
+	}
+	.locked {
+		margin: 0;
+		font-size: 0.95rem;
+	}
+	@media print {
+		ul {
+			flex-wrap: wrap;
+			overflow: visible;
+		}
+		img {
+			height: 6cm;
+		}
+	}
+</style>

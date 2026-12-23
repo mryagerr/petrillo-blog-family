@@ -1,29 +1,31 @@
 ---
 import type { EventEntry } from "../lib/events";
-import { ORGANIZER_NAME, CONTACT_URL } from "../consts";
+import { CONTACT_URL, ORGANIZER_NAME } from "../consts";
+import { deadline } from "../lib/dates";
 
 interface Props {
 	event: EventEntry;
+	/** Leave out the sentence next to the button (the homepage card is short on room). */
+	brief?: boolean;
 }
 
-const { event } = Astro.props;
-const { rsvpUrl, rsvpNote, comingCount } = event.data;
+const { event, brief = false } = Astro.props;
+const { rsvpUrl, rsvpLabel, rsvpNote, rsvpBy, comingCount } = event.data;
 // Fall back to a "let the organizer know" prompt routed through the shared
 // contact path — never a raw personal phone/email in public view.
 const href = rsvpUrl ?? CONTACT_URL;
+const label = rsvpLabel ?? "RSVP";
 const note = rsvpNote ?? `Let ${ORGANIZER_NAME} know you're coming.`;
+const due = deadline(rsvpBy, /sign.?up/i.test(label) ? "sign up" : "RSVP");
 ---
 
 <div class="rsvp">
 	<a class="rsvp-btn" href={href} target="_blank" rel="noopener">
-		<span aria-hidden="true">✉️</span> RSVP
+		<span aria-hidden="true">✉️</span> {label}
 	</a>
-	<span class="rsvp-note">{note}</span>
-	{
-		typeof comingCount === "number" && (
-			<span class="coming-count">{comingCount} coming</span>
-		)
-	}
+	{!brief && <span class="rsvp-note">{note}</span>}
+	{due && <strong class:list={["due", due.state]}>{due.text}</strong>}
+	{typeof comingCount === "number" && <span class="coming-count">{comingCount} coming</span>}
 </div>
 
 <style>
@@ -31,26 +33,34 @@ const note = rsvpNote ?? `Let ${ORGANIZER_NAME} know you're coming.`;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.6rem;
+		gap: 0.4rem 0.7rem;
+		line-height: 1.45;
 	}
 	.rsvp-btn {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35em;
-		padding: 0.5em 1.1em;
+		padding: 0.55em 1.2em;
 		border-radius: 10px;
-		background: var(--accent);
+		background: var(--accent-dark);
 		color: white;
 		font-weight: 700;
 		text-decoration: none;
 		transition: 0.15s ease;
 	}
 	.rsvp-btn:hover {
-		background: var(--accent-dark);
+		background: var(--accent);
 		color: white;
 	}
 	.rsvp-note {
 		color: rgb(var(--gray-dark));
+	}
+	.due {
+		color: rgb(var(--gray-dark));
+	}
+	.due.soon,
+	.due.passed {
+		color: var(--accent-dark);
 	}
 	.coming-count {
 		padding: 0.2em 0.7em;

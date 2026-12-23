@@ -9,21 +9,26 @@ locationName: "Las Vegas & Zion National Park"
 locationCity: "Nevada & Utah"
 host: "Michael"
 rsvpUrl: "https://tally.so/r/Dq1Rrb"
-rsvpNote: "Please sign up by March 1, 2027 and let Michael know which days you can make it."
+rsvpLabel: "Sign up for the trip"
+rsvpNote: "Tell us which parts you're joining and how many are coming."
+rsvpBy: 2027-03-01
+# Shows live totals (numbers only) once 5 households have signed up.
+signUps:
+  form: "Dq1Rrb"
+  groups: ["MGM Grand", "Zion", "Mandalay Bay"]
+  showAfter: 5
 heroImage: "/michaels-40th-hero.svg"
-# Moving version (made by scripts/render-river-gif.mjs), same as on the invitation.
-heroAnimation: "/michaels-40th-river.gif"
+# Moving version (made by scripts/render-river.mjs), same as on the invitation.
+heroAnimation: "/michaels-40th-river.avif"
 # The full invitation lives at its own page (src/pages/michaels-40th.astro).
 inviteUrl: "/michaels-40th/"
+# Days and topics open with a tap.
+foldSections: true
 details:
   - "Kid-friendly — pool days, a lazy river, and easy adventures for all ages."
   - "Pack for the desert: sun protection, water shoes for The Narrows, and layers for cool canyon mornings."
   - "Join for the whole ten days or just the part that works for you."
 ---
-
-**📝 [Sign up for the trip →](https://tally.so/r/Dq1Rrb)** by **March 1, 2027**.
-Tell us which parts you're joining, how many are coming, and what you're in for.
-The head count decides the group dinner, tickets and rooms, so please don't wait.
 
 **🏜️ Book your Zion hotel now.** Springdale has only a handful of hotels and they
 fill up months ahead for June, so don't wait for March 1 to book that leg. Many
@@ -42,8 +47,7 @@ on the lazy river.
 
 Ten days in three legs: four nights on the Vegas Strip, three in Zion, then
 three more back in Vegas before the drive home. Each day has a **☀️ daytime**
-plan and a **🌙 evening** plan. Join for the whole ten days or just the leg that
-works for you.
+plan and a **🌙 evening** plan. Tap a day to open it.
 
 ### 🎲 Leg 1 · Las Vegas · MGM Grand — Jun 15–18
 
@@ -85,7 +89,7 @@ the baby carrier. **Everyone's invited to dress up as a *Hangover* character**,
 so pack a costume. See [Themes & Costumes](#themes--costumes).
 
 <figure id="kid-movie-night">
-	<img src="/photos/michael-40th/alan-hangover.png" alt="Michael dressed as Alan from The Hangover: beard, sunglasses, and a baby in a front carrier." />
+	<img src="/invites/alan-hangover.webp" alt="Michael dressed as Alan from The Hangover: beard, sunglasses, and a baby in a front carrier." />
 	<figcaption>Your host for kid movie night.</figcaption>
 </figure>
 

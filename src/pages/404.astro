@@ -1,0 +1,52 @@
+---
+// A page that doesn't exist. Only people with the family link get here;
+// everyone else sees locked.astro for any address that isn't an invitation.
+import BaseHead from "../components/BaseHead.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import { SITE_TITLE } from "../consts";
+
+export const prerender = false;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={`Page not found · ${SITE_TITLE}`} description="That page isn't here." />
+	</head>
+	<body>
+		<Header />
+		<main>
+			<p class="emoji" aria-hidden="true">🧦</p>
+			<h1>Lost, like the other sock</h1>
+			<p>
+				There's no page at this address. It may have moved, or the link may
+				have lost a piece along the way.
+			</p>
+			<p><a class="home" href="/">See what's coming up</a></p>
+		</main>
+		<Footer />
+	</body>
+</html>
+
+<style>
+	main {
+		width: 34rem;
+		box-sizing: border-box;
+		padding-top: 3rem;
+		padding-bottom: 3rem;
+		text-align: center;
+	}
+	.emoji {
+		margin: 0;
+		font-size: 3.5rem;
+		line-height: 1.2;
+	}
+	h1 {
+		font-size: 2.1rem;
+	}
+	.home {
+		font-weight: 700;
+		color: var(--accent-dark);
+	}
+</style>

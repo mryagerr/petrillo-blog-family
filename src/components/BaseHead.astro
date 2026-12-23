@@ -4,6 +4,8 @@
 import '../styles/global.css';
 
 import { SITE_TITLE } from '../consts';
+import { shareUrl } from '../lib/access';
+import { pngTwin } from '../lib/pngs';
 
 interface Props {
 	title: string;
@@ -11,12 +13,13 @@ interface Props {
 	image?: string;
 }
 
-// Pages render on each visit, so Astro.url is the live request URL. Build
-// every absolute link from it (not from `site` in astro.config.mjs) so link
-// previews point at whatever host actually served the page. Query strings are
-// dropped so the canonical / og:url stay clean.
-const pageURL = new URL(Astro.url.pathname, Astro.url.origin);
-const canonicalURL = pageURL;
+const { title, description, image } = Astro.props;
+
+// The address this page should be shared as, built from the live request.
+// Phones use it when someone taps Share, so a locked page's address carries
+// the family key (or it wouldn't open for the person who gets it), and an
+// invitation's never does. See shareUrl() in src/lib/access.ts.
+const pageURL = shareUrl(Astro.url.pathname, Astro.url.origin, Astro.locals);
 
 // Link-preview scrapers (iMessage, WhatsApp, Slack, Discord, X, Facebook,
 // LinkedIn, Signal…) do NOT render SVG, so the social image must be a PNG/JPG.
@@ -25,34 +28,22 @@ const canonicalURL = pageURL;
 // preview picture. If a hero SVG has no PNG yet, fall back to the generic
 // site preview so the card still shows an image.
 const DEFAULT_PREVIEW = '/event-preview.png';
-// Every PNG in public/, as site paths like "/japan-hero.png" (checked at build).
-const publicPngs = new Set(
-	Object.keys(import.meta.glob('/public/*.png')).map((p) => p.replace(/^\/public/, '')),
-);
-const rawImage = Astro.props.image ?? DEFAULT_PREVIEW;
-const pngTwin = rawImage.replace(/\.svg$/, '.png');
-const isRenderedHero = !rawImage.startsWith('http') && rawImage.endsWith('.svg') && publicPngs.has(pngTwin);
-const socialImage = rawImage.startsWith('http')
-	? rawImage
-	: rawImage.endsWith('.svg')
-		? isRenderedHero
-			? pngTwin
-			: DEFAULT_PREVIEW
-		: rawImage;
-
-const { title, description } = Astro.props;
+const drawn = image ? pngTwin(image) : undefined;
+const socialImage = drawn ?? (image && !image.endsWith('.svg') ? image : DEFAULT_PREVIEW);
 // Absolute URL — scrapers require the og:image to be fully-qualified.
-const imageURL = new URL(socialImage, pageURL);
+const imageURL = new URL(socialImage, Astro.url.origin);
 // We only know the exact size of the site preview and the rendered hero PNGs
 // (all 1200 × 630). Emit the size hints (which help cards render instantly)
 // only for those; for a custom hero photo, let scrapers measure it themselves.
-const isKnownPreview = socialImage === DEFAULT_PREVIEW || isRenderedHero;
+const isKnownPreview = socialImage === DEFAULT_PREVIEW || !!drawn;
 ---
 
 <!-- Global Metadata -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-title" content="Petrillo" />
 <meta name="generator" content={Astro.generator} />
 
 <!-- Privacy: this is a family site, not something for search engines. Keep
@@ -64,7 +55,7 @@ const isKnownPreview = socialImage === DEFAULT_PREVIEW || isRenderedHero;
 <link rel="preload" href="/fonts/atkinson-bold.woff" as="font" type="font/woff" crossorigin />
 
 <!-- Canonical URL -->
-<link rel="canonical" href={canonicalURL} />
+<link rel="canonical" href={pageURL} />
 
 <!-- Primary Meta Tags -->
 <title>{title}</title>

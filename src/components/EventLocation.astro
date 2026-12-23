@@ -9,7 +9,7 @@ interface Props {
 
 const { event } = Astro.props;
 const place = displayLocation(event);
-const reveal = mayRevealAddress(event);
+const reveal = mayRevealAddress(event, Astro.locals.unlocked);
 const { locationPrivate, mapUrl, fullAddress } = event.data;
 ---
 

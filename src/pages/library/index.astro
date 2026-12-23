@@ -10,19 +10,18 @@
 // Watched: visitors can mark titles watched. Marks are saved only in their own
 // browser (localStorage) — nothing is sent anywhere or published.
 //
-// Data: public/data/library/ (exported, then anonymized — don't hand-edit).
-//   index.json  is read here at build time, so the summary renders without JS.
+// Data: public/data/library/ (exported, then anonymized — don't hand-edit; a
+// GitHub job refreshes it on Sundays, see .github/workflows/library-refresh.yml).
+//   index.json  is built into this page, so the summary renders without JS.
 //   titles.json is fetched by the browser after the page loads (too big to
 //               inline) and powers search, filters and the result list.
 //
-// Privacy: this page is marked noindex (like every page; the site has no
-// sitemap) and is left out of RSS. noindex only keeps it out of search engines;
-// anyone with the link can still open it.
-import { existsSync } from "node:fs";
-import BaseHead from "../components/BaseHead.astro";
-import Header from "../components/Header.astro";
-import Footer from "../components/Footer.astro";
-import rawIndex from "../../public/data/library/index.json";
+// Privacy: like the rest of the site, this page and its data need the family
+// link (src/middleware.ts for the page, src/worker.ts for the data).
+import BaseHead from "../../components/BaseHead.astro";
+import Header from "../../components/Header.astro";
+import Footer from "../../components/Footer.astro";
+import rawIndex from "../../../public/data/library/index.json";
 import {
 	type CatalogIndex,
 	CATEGORIES,
@@ -35,17 +34,14 @@ import {
 	formatSize,
 	generatedAtIso,
 	libraryNames,
-} from "../lib/library";
+} from "../../lib/library";
 
-// Fail the build rather than publish server names or ownership.
+export const prerender = false;
+
+// The build already refused to run if this data named a server
+// (scripts/check-library-data.mjs); this also tells TypeScript its shape.
 const index: unknown = rawIndex;
 assertAnonymized(index);
-if (existsSync("public/data/plex")) {
-	throw new Error(
-		"public/data/plex/ exists: it holds the un-anonymized export. Delete it; " +
-			"the page uses public/data/library/ (see scripts/anonymize-library-data.mjs).",
-	);
-}
 const titlesUrl = index.files?.titles ?? "/data/library/titles.json";
 const libraries = libraryNames(index);
 const updatedIso = generatedAtIso(index.generatedAt);
@@ -77,7 +73,6 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 <html lang="en">
 	<head>
 		<BaseHead title={PAGE_TITLE} description={PAGE_DESCRIPTION} />
-		<meta name="robots" content="noindex" />
 	</head>
 	<body>
 		<Header />
@@ -308,7 +303,7 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 				prepareTitles,
 				resolutionLabel,
 				sortTitles,
-			} from "../lib/library";
+			} from "../../lib/library";
 
 			interface ClientConfig {
 				titlesUrl: string;
@@ -366,7 +361,6 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 					if (n) n.textContent = formatCount(watched.size);
 				}
 				showWatchedCount();
-
 
 				let all: PreparedTitle[] = [];
 				let results: PreparedTitle[] = [];
@@ -588,7 +582,7 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 					window.setTimeout(() => (copyBtn.textContent = "Copy link to this view"), 2000);
 				});
 
-				// "What they have that I don't" links: apply in place, keep history.
+				// Quick-pick links: apply in place, keep history.
 				document.querySelectorAll<HTMLAnchorElement>("a[data-preset]").forEach((a) => {
 					a.addEventListener("click", (e) => {
 						e.preventDefault();

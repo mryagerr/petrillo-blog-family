@@ -1,20 +1,25 @@
 // Turns the lazy-river hero (public/michaels-40th-hero.svg) into a looping
-// animated GIF (public/michaels-40th-river.gif): the floaters drift downstream,
-// bob and sway, leave on the right and float back in on the left, and the
-// water ripples run along with them. After the hero's own floaters come the
-// extra Vegas and Zion characters from scripts/river-characters.mjs.
+// animation: the floaters drift downstream, bob and sway, leave on the right
+// and float back in on the left, and the water ripples run along with them.
+// After the hero's own floaters come the extra Vegas and Zion characters from
+// scripts/river-characters.mjs.
 //
-// Usage: node scripts/render-river-gif.mjs
+// It writes two files with the same name: public/michaels-40th-river.avif
+// (about 0.3 MB, what nearly every phone shows) and public/michaels-40th-river.webp
+// for older ones. They replaced a GIF that was 12 times bigger.
+//
+// Usage: node scripts/render-river.mjs   (takes about a minute)
 // Needs Playwright's Chromium (preinstalled in the cloud container) and ffmpeg.
 //
 // The SVG stays the source of truth: change the picture there, then re-run this.
 
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
+import process from "node:process";
 import { EXTRA_FLOATERS } from "./river-characters.mjs";
 
 const require = createRequire(import.meta.url);
@@ -22,7 +27,7 @@ const { chromium } = require("playwright");
 
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
 const SRC = join(PUBLIC_DIR, "michaels-40th-hero.svg");
-const OUT = join(PUBLIC_DIR, "michaels-40th-river.gif");
+const OUT = join(PUBLIC_DIR, "michaels-40th-river");
 
 const W = 1200; // SVG viewBox width
 const H = 600;
@@ -32,10 +37,10 @@ const H = 600;
 const HERO_SPAN = 1500;
 const EXTRA_GAP = 190;
 const LAP = HERO_SPAN + EXTRA_GAP * EXTRA_FLOATERS.length + 100;
-const OUT_WIDTH = 720; // GIF width in pixels (height follows, 2:1)
 const FPS = 10;
 const SECONDS = Math.round(LAP / 125); // one full lap, at a lazy ~125 px/s
 const FRAMES = FPS * SECONDS;
+const PAGES = 4; // browser pages drawing frames side by side
 
 const svg = await readFile(SRC, "utf8");
 const lines = svg.split("\n");
@@ -122,39 +127,46 @@ function frameSvg(f) {
 	return [...lines.slice(0, start + 1), ...out, ...lines.slice(end)].join("\n");
 }
 
-const work = await mkdtemp(join(tmpdir(), "river-gif-"));
+const work = await mkdtemp(join(tmpdir(), "river-"));
 try {
 	const browser = await chromium.launch();
-	const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
-	await page.setContent(
-		`<!doctype html><html><head>
+	const drawFrames = async (first) => {
+		const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+		await page.setContent(
+			`<!doctype html><html><head>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=block">
 <style>html,body{margin:0;padding:0;overflow:hidden}svg{display:block;width:${W}px;height:${H}px}</style>
 </head><body><div id="s"></div></body></html>`,
-		{ waitUntil: "networkidle" },
-	);
-	for (let f = 0; f < FRAMES; f++) {
-		await page.evaluate((markup) => {
-			document.getElementById("s").innerHTML = markup;
-		}, frameSvg(f));
-		if (f === 0) await page.evaluate(() => document.fonts.ready);
-		await page.screenshot({ path: join(work, `f${String(f).padStart(4, "0")}.png`) });
-	}
+			{ waitUntil: "networkidle" },
+		);
+		for (let f = first; f < FRAMES; f += PAGES) {
+			await page.evaluate((markup) => {
+				document.getElementById("s").innerHTML = markup;
+			}, frameSvg(f));
+			await page.evaluate(() => document.fonts.ready);
+			await page.screenshot({ path: join(work, `f${String(f).padStart(4, "0")}.png`) });
+		}
+	};
+	await Promise.all(Array.from({ length: PAGES }, (_, i) => drawFrames(i)));
 	await browser.close();
 
-	const scale = `scale=${OUT_WIDTH}:-1:flags=lanczos`;
-	const palette = join(work, "palette.png");
-	const ffmpeg = (args) => execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...args], { stdio: "inherit" });
-	ffmpeg(["-framerate", String(FPS), "-i", join(work, "f%04d.png"), "-vf", `${scale},palettegen=max_colors=64:stats_mode=full`, palette]);
-	ffmpeg([
-		"-framerate", String(FPS),
-		"-i", join(work, "f%04d.png"),
-		"-i", palette,
-		"-lavfi", `${scale}[x];[x][1:v]paletteuse=dither=none:diff_mode=rectangle`,
-		"-loop", "0",
-		OUT,
-	]);
-	console.log(`Wrote ${OUT} (${FRAMES} frames, ${SECONDS}s loop).`);
+	const encode = (width, options, file) =>
+		execFileSync(
+			"ffmpeg",
+			[
+				"-y", "-loglevel", "error",
+				"-framerate", String(FPS),
+				"-i", join(work, "f%04d.png"),
+				"-vf", `scale=${width}:-2:flags=lanczos`,
+				...options,
+				"-loop", "0",
+				file,
+			],
+			{ stdio: "inherit", env: { ...process.env, SVT_LOG: "1" } },
+		);
+	encode(960, ["-c:v", "libsvtav1", "-crf", "38", "-preset", "6", "-pix_fmt", "yuv420p"], `${OUT}.avif`);
+	encode(640, ["-c:v", "libwebp_anim", "-quality", "45", "-compression_level", "4"], `${OUT}.webp`);
+	console.log(`Wrote ${OUT}.avif and .webp (${FRAMES} frames, ${SECONDS}s loop).`);
 } finally {
 	await rm(work, { recursive: true, force: true });
 }

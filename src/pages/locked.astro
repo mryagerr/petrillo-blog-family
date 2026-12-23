@@ -1,0 +1,104 @@
+---
+// What people see when a page needs the family link and they don't have it.
+// src/middleware.ts shows this in place of the page they asked for. It says
+// nothing about what's behind it: no events, no dates.
+import BaseHead from "../components/BaseHead.astro";
+import { CONTACT_URL, ORGANIZER_NAME, SITE_TITLE } from "../consts";
+
+export const prerender = false;
+
+const { oldLink } = Astro.locals;
+const askUrl = CONTACT_URL.startsWith("mailto:")
+	? `${CONTACT_URL}?subject=${encodeURIComponent("Can I have the family link?")}`
+	: CONTACT_URL;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead
+			title={SITE_TITLE}
+			description={`This one's just for family and friends. Ask ${ORGANIZER_NAME} for the link.`}
+		/>
+	</head>
+	<body>
+		<main>
+			<svg class="door" viewBox="0 0 160 170" aria-hidden="true" focusable="false">
+				<rect x="30" y="16" width="100" height="146" rx="50" fill="#8a3a12" />
+				<rect x="38" y="24" width="84" height="138" rx="42" fill="#c05621" />
+				<circle cx="80" cy="66" r="19" fill="#ffe2a8" />
+				<path d="M80 47v38M61 66h38" stroke="#8a3a12" stroke-width="4" />
+				<circle cx="106" cy="112" r="6" fill="#ffc83d" />
+				<rect x="16" y="160" width="128" height="8" rx="4" fill="#4a3e33" />
+				<g class="leaf" fill="#2f855a">
+					<ellipse cx="22" cy="140" rx="9" ry="18" transform="rotate(-18 22 140)" />
+					<ellipse cx="138" cy="140" rx="9" ry="18" transform="rotate(18 138 140)" />
+				</g>
+			</svg>
+			<h1>This one's for family</h1>
+			{
+				oldLink ? (
+					<p>
+						That link has been replaced with a new one. Ask {ORGANIZER_NAME} for
+						it, open it once here, and you're in for a year.
+					</p>
+				) : (
+					<p>
+						You need the family link to come in. If {ORGANIZER_NAME} texted it to
+						you, open it once and you're in for a year. No password, no account.
+					</p>
+				)
+			}
+			<a class="ask" href={askUrl}>Ask {ORGANIZER_NAME} for the link</a>
+			<p class="guest">
+				Here for a party or a trip? Use the link in your invitation. It works
+				without this one.
+			</p>
+		</main>
+	</body>
+</html>
+
+<style>
+	body {
+		min-height: 100vh;
+		min-height: 100svh;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-items: center;
+	}
+	main {
+		width: 30rem;
+		box-sizing: border-box;
+		text-align: center;
+	}
+	.door {
+		width: 9rem;
+		height: auto;
+	}
+	h1 {
+		margin: 1rem 0 0.75rem;
+		font-size: 2.1rem;
+	}
+	p {
+		margin: 0 auto 1.5rem;
+		line-height: 1.55;
+	}
+	.ask {
+		display: inline-block;
+		padding: 0.7em 1.4em;
+		border-radius: 999px;
+		background: var(--accent-dark);
+		color: white;
+		font-weight: 700;
+		text-decoration: none;
+	}
+	.ask:hover {
+		background: var(--accent);
+		color: white;
+	}
+	.guest {
+		margin: 1.75rem auto 0;
+		font-size: 0.95rem;
+		color: rgb(var(--gray-dark));
+	}
+</style>

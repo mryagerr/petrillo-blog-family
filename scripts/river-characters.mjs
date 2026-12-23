@@ -1,4 +1,4 @@
-// Extra floaters for the animated lazy river (scripts/render-river-gif.mjs):
+// Extra floaters for the animated lazy river (scripts/render-river.mjs):
 // Vegas and Zion characters drawn in the same top-down style as the hero SVG.
 // Each is drawn around (0, 0) on a tube of radius 60, head on the left, feet
 // on the right (they float feet-first, left to right).

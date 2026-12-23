@@ -1,6 +1,7 @@
 ---
 import type { EventEntry } from "../lib/events";
-import { googleCalendarUrl, hasDate } from "../lib/events";
+import { eventPageUrl, hasDate } from "../lib/events";
+import { googleCalendarUrl } from "../lib/calendar";
 
 interface Props {
 	event: EventEntry;
@@ -8,53 +9,53 @@ interface Props {
 
 const { event } = Astro.props;
 // No date yet → nothing to add to a calendar.
-const showButtons = hasDate(event);
-const googleUrl = showButtons ? googleCalendarUrl(event) : "";
-const icsUrl = `/events/${event.id}.ics`;
+const googleUrl = hasDate(event)
+	? googleCalendarUrl(event, {
+			pageUrl: () => eventPageUrl(event, Astro.url.origin),
+			unlocked: Astro.locals.unlocked,
+		})
+	: undefined;
 ---
 
 {
-	showButtons && (
-		<div class="cal-buttons">
-			<span class="cal-label">Save the date:</span>
-			<a class="cal-btn" href={icsUrl} download>
-				<span aria-hidden="true">📅</span> Add to calendar (.ics)
+	googleUrl && (
+		<p class="cal no-print">
+			<span class="label">
+				<span aria-hidden="true">📅</span> Add to calendar:
+			</span>
+			<a href={`/events/${event.id}.ics`}>iPhone or Outlook</a>
+			<a href={googleUrl} target="_blank" rel="noopener">
+				Google
 			</a>
-			<a class="cal-btn" href={googleUrl} target="_blank" rel="noopener">
-				<span aria-hidden="true">📆</span> Google Calendar
-			</a>
-		</div>
+		</p>
 	)
 }
 
 <style>
-	.cal-buttons {
+	.cal {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.5rem;
+		gap: 0.35rem 0.6rem;
 		margin: 0;
+		font-size: 0.95rem;
+		line-height: 1.4;
 	}
-	.cal-label {
-		font-weight: 700;
-		color: rgb(var(--gray-dark));
+	@media (max-width: 480px) {
+		.label {
+			flex-basis: 100%;
+		}
 	}
-	.cal-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35em;
-		padding: 0.45em 0.9em;
+	a {
+		padding: 0.35em 0.85em;
 		border-radius: 10px;
-		border: 2px solid var(--accent);
+		border: 2px solid rgb(var(--gray-light));
 		background: white;
 		color: var(--accent-dark);
 		font-weight: 700;
-		font-size: 0.95rem;
 		text-decoration: none;
-		transition: 0.15s ease;
 	}
-	.cal-btn:hover {
-		background: var(--accent);
-		color: white;
+	a:hover {
+		border-color: var(--accent);
 	}
 </style>
