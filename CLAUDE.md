@@ -22,7 +22,7 @@ AI assistant needs to work safely.
 ```bash
 npm install      # a fresh container has no node_modules
 npm run dev      # http://localhost:4321, everything unlocked; add ?guest to see a guest's view
-npm run check    # tests, privacy scan, build, tsc, wrangler deploy --dry-run  ← run before finishing
+npm run check    # tests, privacy scan, astro check, build, tsc, deploy --dry-run  ← run before finishing
 npm test         # node --test tests/*.test.ts (needs Node 22.18+)
 npm run preview  # build, then serve the real Worker locally: the lock applies here
 npm run deploy   # do NOT run unless asked

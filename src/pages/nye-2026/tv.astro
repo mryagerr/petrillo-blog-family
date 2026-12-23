@@ -128,7 +128,7 @@ const stars = Array.from({ length: 70 }, () => ({
 			</span>
 			<a href="/nye-2026/trivia/">Trivia</a>
 		</div>
-		<script type="application/json" id="settings" set:html={JSON.stringify(settings)} />
+		<script is:inline type="application/json" id="settings" set:html={JSON.stringify(settings)} />
 		<script is:inline>
 			(function () {
 				var byId = function (id) { return document.getElementById(id); };

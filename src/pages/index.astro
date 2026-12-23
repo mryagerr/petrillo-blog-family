@@ -52,7 +52,7 @@ const reviewYears = finishedYears(everything);
 				)
 			}
 
-			{next ? <FeatureEvent event={next} /> : <p class="empty">Nothing on the calendar yet. Check back soon.</p>}
+			{next ? <FeatureEvent event={next} /> : <p class="empty">{now.length > 0 ? "Nothing else planned yet." : "Nothing on the calendar yet."} Check back soon.</p>}
 
 			{
 				later.length > 0 && (

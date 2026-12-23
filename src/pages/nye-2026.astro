@@ -25,8 +25,11 @@ const PAGE_DESCRIPTION =
 	"You're invited · Family New Year's Eve. Thursday, December 31, 4:00 to 10:00 PM.";
 const { rsvpUrl, potluck, potluckNeeded, heroImage } = event.data;
 const courses = Object.entries(potluck ?? {}).filter(([, dishes]) => dishes.length > 0);
-// After the party this page turns into a thank-you.
-const isPast = statusOf(event) === "past";
+// Once the party starts there's nothing left to RSVP to, and afterwards this
+// page turns into a thank-you.
+const status = statusOf(event);
+const isPast = status === "past";
+const canRsvp = status !== "now" && !isPast;
 
 // ---------------------------------------------------------------------------
 // Night-sky decoration: scattered stars + four starburst fireworks.
@@ -151,8 +154,14 @@ const rays = (b: Burst) =>
 			{/* RSVP up top too, so guests don't have to scroll to find it. The full
 			    "Are you coming?" box is still at the bottom. */}
 			<div class="top-rsvp">
-				{rsvpUrl && <a class="rsvp rsvp--top" href={rsvpUrl} target="_blank" rel="noopener">RSVP &amp; pick your dish</a>}
-				<InviteCalendar event={event} />
+				{canRsvp ? (
+					<>
+						{rsvpUrl && <a class="rsvp rsvp--top" href={rsvpUrl} target="_blank" rel="noopener">RSVP &amp; pick your dish</a>}
+						<InviteCalendar event={event} />
+					</>
+				) : (
+					<p><strong>The party's on. Come on in!</strong></p>
+				)}
 			</div>
 
 			<section class="happening" aria-labelledby="happening-heading">
@@ -275,6 +284,7 @@ const rays = (b: Burst) =>
 				</section>
 			)}
 
+			{canRsvp && (
 			<section class="cta" aria-labelledby="cta-heading">
 				<h2 id="cta-heading">Are you coming?</h2>
 				<p>Let us know, and sign up for a potluck dish so we have a little of everything.</p>
@@ -285,6 +295,7 @@ const rays = (b: Burst) =>
 					</>
 				)}
 			</section>
+			)}
 			</>
 			)}
 		</main>

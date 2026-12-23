@@ -41,10 +41,10 @@ const status = statusOf(event);
 	</div>
 	<div class="foot">
 		<div class="actions">
-			<RsvpButton event={event} brief />
+			{status !== "now" && <RsvpButton event={event} brief />}
 			<a class="more" href={url}>{inviteUrl ? "Invitation" : "Details"}</a>
 		</div>
-		<CalendarButtons event={event} />
+		{status !== "now" && <CalendarButtons event={event} />}
 	</div>
 </article>
 

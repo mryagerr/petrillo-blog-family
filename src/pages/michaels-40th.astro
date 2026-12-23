@@ -9,7 +9,7 @@
 import BaseHead from "../components/BaseHead.astro";
 import InviteCalendar from "../components/InviteCalendar.astro";
 import { BLUE, GREEN, YELLOW } from "../lib/bricks";
-import { longDay } from "../lib/dates";
+import { deadline } from "../lib/dates";
 import { getPublishedEvent, signUpRuntime, statusOf } from "../lib/events";
 import { signUpTotals } from "../lib/signups";
 import "../styles/party.css";
@@ -28,15 +28,18 @@ const ITINERARY_URL = `/events/${EVENT_SLUG}/`;
 // The sign-up link and deadline come from the event file, so changing them
 // there updates this page too.
 const RSVP_URL = event.data.rsvpUrl;
-const SIGN_UP_BY = event.data.rsvpBy && longDay(event.data.rsvpBy);
+const due = deadline(event.data.rsvpBy, "sign up");
 // Once enough households have signed up, each leg says how many are coming.
 const totals = await signUpTotals(event.data.signUps, signUpRuntime(Astro.locals));
 const soFar = (leg: string) => {
 	const people = totals?.groups.find((g) => g.name === leg)?.people;
 	return people ? `${people} ${people === 1 ? "person" : "people"} so far` : undefined;
 };
-// After the trip this page turns into a thank-you.
-const isPast = statusOf(event) === "past";
+// Once the trip starts there's nothing left to sign up for, and afterwards this
+// page turns into a thank-you.
+const status = statusOf(event);
+const isPast = status === "past";
+const canSignUp = status !== "now" && !isPast;
 
 // Palette
 const CORAL = "#FF6B5B";
@@ -108,13 +111,19 @@ const SAND = "#F6D9A6";
 			</section>
 
 			<div class="top-rsvp">
-				{RSVP_URL && (
-					<a class="rsvp rsvp--top" href={RSVP_URL} target="_blank" rel="noopener">
-						Sign up for the trip
-					</a>
+				{canSignUp ? (
+					<>
+						{RSVP_URL && (
+							<a class="rsvp rsvp--top" href={RSVP_URL} target="_blank" rel="noopener">
+								Sign up for the trip
+							</a>
+						)}
+						{due && <p class="rsvp-by">{due.text}</p>}
+						<InviteCalendar event={event} />
+					</>
+				) : (
+					<p class="rsvp-by">We're floating right now.</p>
 				)}
-				{SIGN_UP_BY && <p class="rsvp-by">Please sign up by {SIGN_UP_BY}</p>}
-				<InviteCalendar event={event} />
 			</div>
 
 			<section class="legs" aria-labelledby="legs-heading">
@@ -248,11 +257,12 @@ const SAND = "#F6D9A6";
 				<a class="itinerary-link" href={ITINERARY_URL}>See the full day-by-day itinerary →</a>
 			</section>
 
+			{canSignUp && (
 			<section class="cta" aria-labelledby="cta-heading">
 				<h2 id="cta-heading">Grab a tube?</h2>
 				<p>
-					{SIGN_UP_BY && `Sign up by ${SIGN_UP_BY}: `}let Michael know which days you can make it, how
-					many are coming, and what you're in for.
+					Let Michael know which days you can make it, how many are coming, and
+					what you're in for. {due?.text}
 				</p>
 				{
 					RSVP_URL && (
@@ -266,6 +276,7 @@ const SAND = "#F6D9A6";
 					activities. Hotels, packing list, costs and FAQs are on the <a href={ITINERARY_URL}>trip page</a>.
 				</p>
 			</section>
+			)}
 			</>
 			)}
 		</main>

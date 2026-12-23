@@ -71,7 +71,7 @@ const courses = Object.entries(potluck ?? {}).filter(([, dishes]) => dishes.leng
 				{
 					!isPast && (
 						<div class="actions">
-							<RsvpButton event={event} />
+							{status !== "now" && <RsvpButton event={event} />}
 							<HeadCount event={event} />
 							{status !== "now" && <CalendarButtons event={event} />}
 						</div>
@@ -220,7 +220,7 @@ const courses = Object.entries(potluck ?? {}).filter(([, dishes]) => dishes.leng
 			};
 			// It belongs right under the itinerary's heading, above the first day.
 			const heading = [...document.querySelectorAll("[data-folds] h2")].find((h) => !h.closest("details"));
-			heading?.after(all);
+			heading?.insertAdjacentElement("afterend", all);
 			all.hidden = false;
 			all.addEventListener("click", () => {
 				const open = !folds.every((f) => f.open);
@@ -286,6 +286,10 @@ const courses = Object.entries(potluck ?? {}).filter(([, dishes]) => dishes.leng
 		display: flex;
 		flex-direction: column;
 		gap: 0.9rem;
+	}
+	/* Nothing to RSVP to while it's happening: don't leave a gap. */
+	.actions:not(:has(> *)) {
+		display: none;
 	}
 	.links {
 		display: flex;

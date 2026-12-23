@@ -20,6 +20,8 @@
 		"uqr": "0.1.3"
 	},
 	"devDependencies": {
+		"@astrojs/check": "0.9.6",
+		"@astrojs/language-server": "2.16.2",
 		"jsqr": "1.4.0",
 		"wrangler": "4.88.0"
 	},
@@ -31,7 +33,8 @@
 		"astro": "astro",
 		"build": "astro build",
 		"cf-typegen": "wrangler types",
-		"check": "npm test && npm run check:privacy && astro build && tsc && wrangler deploy --dry-run",
+		"check": "npm test && npm run check:privacy && npm run check:pages && astro build && tsc && wrangler deploy --dry-run",
+		"check:pages": "astro check",
 		"check:privacy": "node scripts/check-privacy.mjs",
 		"deploy": "wrangler deploy",
 		"dev": "astro dev",

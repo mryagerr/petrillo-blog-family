@@ -99,7 +99,7 @@ const FILTERS = [
 			import { loadWatched, setWatched } from "../../scripts/watched";
 
 			const night = document.getElementById("night")!;
-			const $ = <T extends HTMLElement>(selector: string, inside: ParentNode = night) =>
+			const $ = <T extends HTMLElement>(selector: string, inside: HTMLElement = night) =>
 				inside.querySelector<T>(selector)!;
 			const ask = $("#ask");
 			const step = $("#step");
