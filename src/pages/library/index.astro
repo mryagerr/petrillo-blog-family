@@ -125,6 +125,13 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 					</span>
 					<span class="pick-emoji" aria-hidden="true">⛄</span>
 				</a>
+				<a href="/library/pick/" class="pick pick-night">
+					<span class="pick-emoji" aria-hidden="true">🎬</span>
+					<span class="pick-text">
+						<strong>Can't decide?</strong>
+						<span class="pick-sub">Three movies on the big screen, and the room votes</span>
+					</span>
+				</a>
 				<a href={unwatchedHref} class="pick pick-unwatched" data-preset>
 					<span class="pick-emoji" aria-hidden="true">🍿</span>
 					<span class="pick-text">
@@ -304,6 +311,7 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 				resolutionLabel,
 				sortTitles,
 			} from "../../lib/library";
+			import { loadWatched, saveWatched } from "../../scripts/watched";
 
 			interface ClientConfig {
 				titlesUrl: string;
@@ -341,21 +349,7 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 			function start(config: ClientConfig) {
 				if (!form || !list || !moreBtn) return;
 				// --- watched marks: this browser only ------------------------------
-				const STORE_KEY = "movie-library:watched:v1";
-				const watched = new Set<string>();
-				try {
-					const saved: unknown = JSON.parse(localStorage.getItem(STORE_KEY) ?? "[]");
-					if (Array.isArray(saved)) for (const k of saved) if (typeof k === "string") watched.add(k);
-				} catch {
-					// Storage unavailable (private mode etc.): marks last for this visit only.
-				}
-				function saveWatched() {
-					try {
-						localStorage.setItem(STORE_KEY, JSON.stringify([...watched]));
-					} catch {
-						/* ignore */
-					}
-				}
+				const watched = loadWatched();
 				function showWatchedCount() {
 					const n = document.querySelector<HTMLElement>("[data-watched-count]");
 					if (n) n.textContent = formatCount(watched.size);
@@ -424,7 +418,7 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 					btn.addEventListener("click", () => {
 						if (watched.has(p.key)) watched.delete(p.key);
 						else watched.add(p.key);
-						saveWatched();
+						saveWatched(watched);
 						paint();
 						showWatchedCount();
 					});
@@ -765,6 +759,18 @@ const PAGE_DESCRIPTION = "Browse and search the family movie library.";
 	}
 	.pick-holiday .pick-sub {
 		color: #f3e9c6;
+	}
+	/* Movie night: the dark room of the page it opens. */
+	.pick-night {
+		background: #0e1a3b;
+		color: #ffc83d;
+		box-shadow: 0 6px 18px rgba(14, 26, 59, 0.35);
+	}
+	.pick-night:hover {
+		color: #ffc83d;
+	}
+	.pick-night .pick-sub {
+		color: #cbd5f0;
 	}
 	.pick-unwatched {
 		background: white;

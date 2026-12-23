@@ -1,0 +1,500 @@
+---
+// Movie night, at /library/pick/: three movies side by side, big enough to read
+// across a room. The room votes by show of hands and the loser gets swapped,
+// until one is left. The rules are in src/lib/movie-night.ts.
+//
+// Uses the same data as the Movie Library, needs the family link like the
+// library does, and "watched" marks stay in this browser.
+import BaseHead from "../../components/BaseHead.astro";
+import rawIndex from "../../../public/data/library/index.json";
+import { BLUE, RED, YELLOW } from "../../lib/bricks";
+import { CARDS } from "../../lib/movie-night";
+import "../../styles/party.css";
+
+export const prerender = false;
+
+const titlesUrl = rawIndex.files?.titles ?? "/data/library/titles.json";
+const COLORS = [RED, YELLOW, BLUE];
+const FILTERS = [
+	{ name: "kids", label: "For kids", emoji: "🧸" },
+	{ name: "holiday", label: "Holiday", emoji: "🎄" },
+	{ name: "unwatched", label: "Not watched yet", emoji: "👀" },
+];
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title="Movie night" description="Three movies, one vote. Pick tonight's movie on the big screen." />
+	</head>
+	<body>
+		<main id="night" data-titles={titlesUrl}>
+			<header>
+				<a class="back" href="/library/">← Movie Library</a>
+				<div class="filters" role="group" aria-label="Only show movies that are">
+					{
+						FILTERS.map((f) => (
+							<button type="button" data-filter={f.name} aria-pressed="false">
+								<span aria-hidden="true">{f.emoji}</span> {f.label}
+							</button>
+						))
+					}
+				</div>
+				<button type="button" class="again" data-again>
+					New three
+				</button>
+			</header>
+
+			<div class="ask" aria-live="polite">
+				<h1 id="ask">Getting the movies…</h1>
+				<p id="step">&nbsp;</p>
+			</div>
+
+			<div class="cards" id="cards" hidden>
+				{
+					Array.from({ length: CARDS }, (_, i) => (
+						<article style={`--brick: ${COLORS[i]}`} data-card={i}>
+							<h2 data-title />
+							<p class="facts" data-facts />
+							<p class="genres" data-genres />
+							<p class="score" data-score />
+							<div class="buttons">
+								<button type="button" class="out" data-out={i}>
+									Vote it off
+								</button>
+								<a data-trailer target="_blank" rel="noopener">
+									Trailer
+								</a>
+								<button type="button" class="pick" data-pick={i}>
+									Pick it
+								</button>
+							</div>
+						</article>
+					))
+				}
+			</div>
+
+			<section class="winner" id="winner" hidden>
+				<div class="confetti" aria-hidden="true">
+					{
+						Array.from({ length: 36 }, (_, i) => (
+							<i style={`--x: ${(i * 37) % 100}; --c: ${["#e8483c", "#ffc83d", "#3d8bff", "#3fbf6a"][i % 4]}; --d: ${((i * 13) % 20) / 10}s; --r: ${(i * 53) % 360}deg`} />
+						))
+					}
+				</div>
+				<p>Tonight's movie</p>
+				<h2 id="winner-title"></h2>
+				<p id="winner-facts"></p>
+				<div class="buttons">
+					<button type="button" class="again" data-again>Start over</button>
+					<button type="button" id="mark" aria-pressed="false">Mark it watched</button>
+					<a id="winner-trailer" target="_blank" rel="noopener">Trailer</a>
+				</div>
+			</section>
+		</main>
+
+		<script>
+			import { prepareTitles, titleKey, type CatalogTitle, type CatalogTitles } from "../../lib/library";
+			import { VOTES, SWAPS, deal, facts, moviePool, pickNow, voteOff, type Game, type PickFilters } from "../../lib/movie-night";
+			import { loadWatched, setWatched } from "../../scripts/watched";
+
+			const night = document.getElementById("night")!;
+			const $ = <T extends HTMLElement>(selector: string, inside: ParentNode = night) =>
+				inside.querySelector<T>(selector)!;
+			const ask = $("#ask");
+			const step = $("#step");
+			const cards = $("#cards");
+			const winner = $("#winner");
+			const mark = $<HTMLButtonElement>("#mark");
+			const chips = [...night.querySelectorAll<HTMLButtonElement>("[data-filter]")];
+
+			let movies: ReturnType<typeof prepareTitles> = [];
+			let game: Game | undefined;
+
+			// The filters live in the address, so a link can open "for kids" right away.
+			const params = new URLSearchParams(location.search);
+			const filters: PickFilters = {
+				kids: params.has("kids"),
+				holiday: params.has("holiday"),
+				unwatched: params.has("unwatched"),
+			};
+
+			const trailer = (t: CatalogTitle) =>
+				`https://www.youtube.com/results?search_query=${encodeURIComponent(`${t.title} ${t.year ?? ""} trailer`)}`;
+			/** Long titles get smaller letters. */
+			const size = (title: string) =>
+				title.length > 60 ? "tiny" : title.length > 34 ? "small" : title.length > 16 ? "medium" : "big";
+
+			function start() {
+				for (const chip of chips) {
+					chip.setAttribute("aria-pressed", String(filters[chip.dataset.filter as keyof PickFilters]));
+				}
+				const on = Object.entries(filters).filter(([, yes]) => yes);
+				history.replaceState(null, "", on.length ? `?${on.map(([name]) => name).join("&")}` : location.pathname);
+				const pool = moviePool(movies, filters, loadWatched());
+				game = deal(pool, game?.shown);
+				if (!game) {
+					cards.hidden = true;
+					winner.hidden = true;
+					ask.textContent = "Not enough movies fit";
+					step.textContent = "Turn one of the filters off.";
+					return;
+				}
+				show();
+			}
+
+			function show(changed?: number) {
+				if (!game) return;
+				if (game.winner) return showWinner(game.winner.t);
+				cards.hidden = false;
+				winner.hidden = true;
+				ask.textContent = game.votes === 0 ? "Which one goes?" : game.votes === VOTES - 1 ? "Final vote: which one goes?" : "And now?";
+				step.textContent =
+					`Vote ${game.votes + 1} of ${VOTES}, by show of hands. ` +
+					(game.votes < SWAPS ? "The loser gets swapped for a new one." : "Nothing new comes in now.");
+				game.cards.forEach((card, i) => {
+					const el = $(`[data-card="${i}"]`);
+					el.classList.toggle("gone", !card);
+					for (const control of el.querySelectorAll<HTMLButtonElement>("button")) control.disabled = !card;
+					if (!card || (changed !== undefined && changed !== i)) return;
+					const t = card.t;
+					const title = $("[data-title]", el);
+					title.textContent = t.title;
+					title.className = size(t.title);
+					$("[data-facts]", el).textContent = facts(t);
+					$("[data-genres]", el).textContent = (t.genres ?? []).slice(0, 3).join(", ");
+					$("[data-score]", el).textContent = card.score ? `★ ${card.score.toFixed(1)}` : "";
+					$<HTMLAnchorElement>("[data-trailer]", el).href = trailer(t);
+					el.classList.remove("in");
+					void el.offsetWidth; // restart the animation
+					el.classList.add("in");
+				});
+			}
+
+			function showWinner(t: CatalogTitle) {
+				cards.hidden = true;
+				winner.hidden = false;
+				ask.textContent = "";
+				step.textContent = "";
+				$("#winner-title").textContent = t.title;
+				$("#winner-title").className = size(t.title);
+				$("#winner-facts").textContent = facts(t);
+				$<HTMLAnchorElement>("#winner-trailer").href = trailer(t);
+				showMark(loadWatched().has(titleKey(t)));
+				winner.scrollIntoView({ block: "nearest" });
+			}
+			function showMark(on: boolean) {
+				mark.setAttribute("aria-pressed", String(on));
+				mark.textContent = on ? "✓ Watched" : "Mark it watched";
+			}
+
+			night.addEventListener("click", (event) => {
+				const button = (event.target as Element).closest("button");
+				if (!button) return;
+				if (button.dataset.filter) {
+					const name = button.dataset.filter as keyof PickFilters;
+					filters[name] = !filters[name];
+					if (movies.length) start();
+				} else if (!game) {
+					return;
+				} else if (button.dataset.again !== undefined) {
+					start();
+				} else if (button.dataset.out) {
+					const spot = Number(button.dataset.out);
+					game = voteOff(game, spot);
+					show(spot);
+				} else if (button.dataset.pick) {
+					game = pickNow(game, Number(button.dataset.pick));
+					show();
+				} else if (button === mark && game.winner) {
+					const on = mark.getAttribute("aria-pressed") !== "true";
+					if (setWatched(game.winner.t, on)) showMark(on);
+					else mark.textContent = "This browser won't remember it";
+				}
+			});
+			// 1, 2 and 3 vote a movie off.
+			document.addEventListener("keydown", (event) => {
+				if (event.ctrlKey || event.metaKey || event.altKey || cards.hidden) return;
+				night.querySelector<HTMLButtonElement>(`[data-out="${Number(event.key) - 1}"]:not(:disabled)`)?.click();
+			});
+
+			async function load() {
+				try {
+					const response = await fetch(night.dataset.titles!);
+					if (!response.ok) throw new Error(String(response.status));
+					movies = prepareTitles(((await response.json()) as CatalogTitles).titles);
+					start();
+				} catch {
+					ask.textContent = "The movie list didn't load";
+					step.textContent = "Check the connection and reload the page.";
+				}
+			}
+			load();
+		</script>
+	</body>
+</html>
+
+<style>
+	html,
+	body {
+		min-height: 100%;
+		margin: 0;
+		background: #0e1a3b;
+		color: #ffffff;
+		font-family: "Nunito", system-ui, sans-serif;
+		font-weight: 700;
+	}
+	main {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		max-width: none;
+		min-height: 100vh;
+		min-height: 100dvh;
+		box-sizing: border-box;
+		margin: 0;
+		padding: clamp(14px, 2.4vh, 30px) clamp(16px, 3vw, 56px);
+	}
+	[hidden] {
+		display: none !important;
+	}
+	p,
+	h1,
+	h2 {
+		margin: 0;
+	}
+	h1,
+	h2 {
+		font-family: "Fredoka", "Nunito", system-ui, sans-serif;
+		line-height: 1.08;
+	}
+	button,
+	a {
+		font: inherit;
+	}
+	header,
+	.filters {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 0.7rem;
+	}
+	header {
+		justify-content: space-between;
+	}
+	.back {
+		color: #cbd5f0;
+	}
+	header button,
+	.winner .buttons > * {
+		padding: 0.45em 1em;
+		border: 2px solid #5a6a9a;
+		border-radius: 999px;
+		background: none;
+		color: #ffffff;
+		font-size: clamp(1rem, 1.3vw, 1.5rem);
+		text-decoration: none;
+		cursor: pointer;
+	}
+	header button[aria-pressed="true"],
+	#mark[aria-pressed="true"] {
+		border-color: #ffc83d;
+		background: #ffc83d;
+		color: #0e1a3b;
+	}
+
+	.ask {
+		padding: clamp(14px, 3vh, 40px) 0 clamp(10px, 2.4vh, 32px);
+		text-align: center;
+	}
+	h1 {
+		font-size: clamp(1.9rem, 4.6vw, 5.5rem);
+		color: #ffc83d;
+	}
+	.ask p {
+		font-size: clamp(1rem, 1.7vw, 2rem);
+		color: #cbd5f0;
+	}
+
+	.cards {
+		flex: 1;
+		display: grid;
+		gap: clamp(12px, 1.8vw, 36px);
+	}
+	article {
+		display: flex;
+		flex-direction: column;
+		padding: clamp(14px, 1.8vw, 36px);
+		border-radius: clamp(12px, 1.2vw, 22px);
+		background: var(--brick);
+		box-shadow: inset 0 -10px 0 rgba(0, 0, 0, 0.18);
+		color: #0e1a3b;
+		text-align: center;
+	}
+	article.in {
+		animation: drop 0.5s ease-out;
+	}
+	@keyframes drop {
+		0% {
+			opacity: 0;
+			transform: translateY(-50px) rotate(-2deg);
+		}
+		70% {
+			transform: translateY(6px) rotate(0.6deg);
+		}
+	}
+	article.gone {
+		opacity: 0.12;
+	}
+	article h2 {
+		color: #0e1a3b;
+		overflow-wrap: anywhere;
+	}
+	.big {
+		font-size: clamp(1.7rem, 4.4vw, 5.2rem);
+	}
+	.medium {
+		font-size: clamp(1.5rem, 3.4vw, 4rem);
+	}
+	.small {
+		font-size: clamp(1.25rem, 2.5vw, 3rem);
+	}
+	.tiny {
+		font-size: clamp(1.05rem, 1.8vw, 2.1rem);
+	}
+	.facts {
+		margin-top: 0.5em;
+		font-size: clamp(1.05rem, 1.75vw, 2.1rem);
+	}
+	.genres,
+	.score {
+		font-size: clamp(0.95rem, 1.45vw, 1.7rem);
+	}
+	.buttons {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+	}
+	article .buttons {
+		margin-top: auto;
+		padding-top: 0.9rem;
+	}
+	article .buttons > * {
+		padding: 0.45em 0.9em;
+		border: 0;
+		border-radius: 10px;
+		background: rgba(255, 255, 255, 0.55);
+		color: #0e1a3b;
+		font-size: clamp(0.95rem, 1.25vw, 1.45rem);
+		text-decoration: none;
+		cursor: pointer;
+	}
+	article .buttons .out {
+		flex-basis: 100%;
+		background: #0e1a3b;
+		color: #ffffff;
+		font-size: clamp(1.1rem, 1.9vw, 2.2rem);
+		font-weight: 800;
+	}
+	article .buttons button:disabled {
+		cursor: default;
+	}
+	button:focus-visible,
+	a:focus-visible {
+		outline: 5px solid #ffffff;
+		outline-offset: 3px;
+	}
+
+	.winner {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 2.4vh;
+		padding-bottom: 8vh;
+		text-align: center;
+	}
+	.winner p {
+		font-size: clamp(1.2rem, 2.6vw, 3rem);
+		color: #cbd5f0;
+	}
+	.winner h2 {
+		max-width: 92vw;
+		color: #ffc83d;
+		font-size: clamp(2.6rem, 9vw, 11rem);
+		animation: win 0.7s ease-out;
+	}
+	.winner h2.medium {
+		font-size: clamp(2.2rem, 7vw, 8.5rem);
+	}
+	.winner h2.small {
+		font-size: clamp(1.8rem, 5vw, 6rem);
+	}
+	.winner h2.tiny {
+		font-size: clamp(1.5rem, 3.6vw, 4.4rem);
+	}
+	@keyframes win {
+		0% {
+			opacity: 0;
+			transform: scale(0.4) rotate(-4deg);
+		}
+		65% {
+			transform: scale(1.06) rotate(1deg);
+		}
+	}
+	.confetti {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		pointer-events: none;
+	}
+	.confetti i {
+		position: absolute;
+		top: -30px;
+		left: calc(var(--x) * 1%);
+		width: 14px;
+		height: 22px;
+		border-radius: 3px;
+		background: var(--c);
+		animation: fall 4.5s linear var(--d) infinite;
+	}
+	@keyframes fall {
+		from {
+			transform: translateY(0) rotate(var(--r));
+		}
+		to {
+			transform: translateY(110vh) rotate(calc(var(--r) + 500deg));
+		}
+	}
+
+	@media (max-width: 759px) {
+		.filters {
+			order: 1;
+			width: 100%;
+		}
+	}
+	@media (min-width: 760px) {
+		.cards {
+			grid-template-columns: repeat(3, 1fr);
+		}
+		article {
+			justify-content: center;
+		}
+		article h2 {
+			margin-top: auto;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		article.in,
+		.winner h2 {
+			animation: none;
+		}
+		.confetti {
+			display: none;
+		}
+	}
+</style>

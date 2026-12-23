@@ -20,7 +20,8 @@ const totals = await signUpTotals(event.data.signUps, signUpRuntime(Astro.locals
 			<ul>
 				{totals.groups.map((g) => (
 					<li>
-						<strong>{g.people}</strong> {g.name}
+						<strong>{g.people}</strong>{" "}
+						{g.name}
 					</li>
 				))}
 			</ul>
