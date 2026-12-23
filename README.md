@@ -47,6 +47,7 @@ rsvpUrl: "https://forms.gle/your-form"      # optional; falls back to the contac
 rsvpNote: "Let us know by Aug 1."           # optional
 comingCount: 14            # optional — a NUMBER ONLY, never a guest list
 heroImage: "/event-placeholder.svg"         # optional
+heroAnimation: "/summer-bbq.gif"           # optional — a moving version of the hero (card + event page)
 inviteUrl: "/summer-bbq-invite/"            # optional — a custom invitation page the card opens
 details:                   # optional bullet list of "what to know"
   - "Kid-friendly!"
@@ -147,6 +148,13 @@ Two things make the image actually appear:
    and any event whose `heroImage` is an `.svg` automatically falls back to it for
    the preview. To give an event its own preview image, set `heroImage` to a
    **`.png` or `.jpg`** (ideally ~1200×630).
+
+**Moving pictures.** The hero SVGs in `public/` animate on their own (a short
+`<style>` block at the top of each one), on the homepage cards, the event pages
+and the invitations alike. If an event has an animated GIF of its hero (like the
+40th's lazy river), set `heroAnimation` to it so the card and event page play it
+too. Anyone whose phone is set to "reduce motion" sees the still picture instead,
+and link previews always use the still PNG.
 
 Note: in **gated** mode the preview scraper can't get past the access gate, so
 private links won't show a preview — that's expected.

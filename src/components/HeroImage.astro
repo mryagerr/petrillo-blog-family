@@ -1,0 +1,35 @@
+---
+// An event's hero picture, moving wherever it can:
+// - If the event has a `heroAnimation` (e.g. the 40th's lazy-river GIF), that
+//   shows, so the homepage card and event page move just like the invitation.
+// - Otherwise the hero itself shows; the hero SVGs in public/ animate on their
+//   own (see the <style> at the top of each one).
+// People who turn on "reduce motion" on their device get a still picture: the
+// hero's PNG twin (made by scripts/render-share-images.mjs) when there is one.
+interface Props {
+	src: string;
+	animation?: string;
+	loading?: "lazy" | "eager";
+}
+
+const { src, animation, loading = "eager" } = Astro.props;
+
+// Every PNG in public/, as site paths like "/japan-hero.png" (checked at build).
+const publicPngs = new Set(
+	Object.keys(import.meta.glob("/public/*.png")).map((p) => p.replace(/^\/public/, "")),
+);
+const pngTwin = src.endsWith(".svg") ? src.replace(/\.svg$/, ".png") : undefined;
+const moving = animation ?? src;
+const still = pngTwin && publicPngs.has(pngTwin) ? pngTwin : src;
+---
+
+{
+	still !== moving ? (
+		<picture>
+			<source srcset={still} media="(prefers-reduced-motion: reduce)" />
+			<img src={moving} alt="" loading={loading} />
+		</picture>
+	) : (
+		<img src={moving} alt="" loading={loading} />
+	)
+}

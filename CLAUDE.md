@@ -43,7 +43,7 @@ src/
   content.config.ts       # Zod schema = the full event data model (frontmatter)
   content/events/*.md     # one file per event  ← this is where events live
   lib/events.ts           # sorting, PII gating, and .ics / Google Calendar generation
-  components/              # EventCard, Countdown, CalendarButtons, EventWhen,
+  components/              # EventCard, HeroImage, Countdown, CalendarButtons, EventWhen,
                           #   EventLocation, RsvpButton, TypeTag, Header/HeaderLink,
                           #   Footer, FormattedDate, BaseHead (all scoped-CSS .astro)
   layouts/EventPost.astro # single-event page (includes print styles)
@@ -212,6 +212,25 @@ owner actually wanted.
 - **Put sign-up / RSVP buttons near the top** as well as at the bottom. Guests
   didn't scroll to find them; both invites and the 40th event page now have
   one at the top and one at the bottom.
+- **Animate the images.** The owner wants pictures to move wherever they can,
+  and the homepage hero to move just like the page its card links to. So:
+  - An event with an animated hero (e.g. `/michaels-40th-river.gif`) sets
+    `heroAnimation` in its `.md`; `HeroImage.astro` shows it on the homepage card
+    and the event page, matching the invitation.
+  - Every hero SVG in `public/` carries its own CSS animation in a `<style>` at
+    the top (twinkle, drift, bob, bursts…), so it moves on cards, event pages and
+    invites alike. Use CSS keyframes, not SMIL or scripts (scripts don't run in
+    `<img>`). Wrap an element that already has a `transform` attribute in a
+    `<g class>` and animate the wrapper (a CSS `transform` replaces the
+    attribute). Hidden extras (falling petals, extra snow) start at
+    `opacity: 0` so the still frame is the original drawing.
+  - Inline SVG art on invitation pages (NYE sky, fireworks, bricks, the tile
+    icons on both invites) is animated in each page's scoped `<style>`.
+  - New heroes, icons or invitation art should get the same treatment.
+  - Always honor `prefers-reduced-motion`: each SVG and page turns its
+    animation off, and `HeroImage.astro` swaps in the still PNG twin (some
+    browsers don't pass that setting into SVG-as-image). Link previews stay
+    still: `render-share-images.mjs` freezes animation before screenshotting.
 - **Michael's 40th sign-ups go through Tally only** (`https://tally.so/r/Dq1Rrb`,
   set as `rsvpUrl` in `michaels-40th-birthday-trip.md`; the invite page at
   `/michaels-40th/` reads it from there). The old Google Form for that trip is

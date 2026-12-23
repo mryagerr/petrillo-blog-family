@@ -53,7 +53,9 @@ for (const file of svgs) {
 	// Inline the SVG in a page so any web fonts it names (e.g. Fredoka) load.
 	const html = `<!doctype html><html><head>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=block">
-<style>html,body{margin:0;padding:0;overflow:hidden}svg{display:block}</style>
+<style>html,body{margin:0;padding:0;overflow:hidden}svg{display:block}
+/* Hero SVGs animate; a link preview is the still drawing. */
+*{animation:none!important}</style>
 </head><body>${svg}</body></html>`;
 	await page.setContent(html, { waitUntil: "networkidle" });
 	await page.evaluate(() => document.fonts.ready);

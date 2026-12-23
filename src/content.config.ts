@@ -72,6 +72,10 @@ const events = defineCollection({
 
 		// --- Photos ---
 		heroImage: z.string().optional(),
+		// Optional moving version of the hero (e.g. an animated GIF made from it),
+		// shown on the homepage card and the event page in place of heroImage.
+		// People who turn off motion on their phone still see heroImage.
+		heroAnimation: z.string().optional(),
 		// Small gallery, encouraged for past events. Revealed in gated mode.
 		gallery: z
 			.array(z.object({ src: z.string(), alt: z.string().default("") }))

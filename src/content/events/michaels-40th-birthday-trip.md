@@ -11,6 +11,8 @@ host: "Michael"
 rsvpUrl: "https://tally.so/r/Dq1Rrb"
 rsvpNote: "Please sign up by March 1, 2027 and let Michael know which days you can make it."
 heroImage: "/michaels-40th-hero.svg"
+# Moving version (made by scripts/render-river-gif.mjs), same as on the invitation.
+heroAnimation: "/michaels-40th-river.gif"
 # The full invitation lives at its own page (src/pages/michaels-40th.astro).
 inviteUrl: "/michaels-40th/"
 details:

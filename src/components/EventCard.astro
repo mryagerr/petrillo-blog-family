@@ -6,6 +6,7 @@ import EventWhen from "./EventWhen.astro";
 import EventLocation from "./EventLocation.astro";
 import CalendarButtons from "./CalendarButtons.astro";
 import RsvpButton from "./RsvpButton.astro";
+import HeroImage from "./HeroImage.astro";
 
 interface Props {
 	event: EventEntry;
@@ -13,7 +14,7 @@ interface Props {
 }
 
 const { event, variant } = Astro.props;
-const { title, description, host, heroImage, recap, gallery } = event.data;
+const { title, description, host, heroImage, heroAnimation, recap, gallery } = event.data;
 const url = eventLink(event);
 const showGallery = variant === "past" && mayRevealGallery() && gallery.length > 0;
 ---
@@ -22,7 +23,7 @@ const showGallery = variant === "past" && mayRevealGallery() && gallery.length >
 	{
 		heroImage && (
 			<a href={url} class="card-image" tabindex="-1" aria-hidden="true">
-				<img src={heroImage} alt="" loading="lazy" />
+				<HeroImage src={heroImage} animation={heroAnimation} loading="lazy" />
 			</a>
 		)
 	}
@@ -78,7 +79,7 @@ const showGallery = variant === "past" && mayRevealGallery() && gallery.length >
 	.card:hover {
 		box-shadow: var(--box-shadow);
 	}
-	.card-image img {
+	.card-image :global(img) {
 		display: block;
 		width: 100%;
 		aspect-ratio: 2 / 1;
