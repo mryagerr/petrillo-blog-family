@@ -1,0 +1,26 @@
+/* The rounder, louder fonts of the invitations and party pages. They're served
+   from this site, so opening an invitation doesn't tell Google about it. */
+@font-face {
+	font-family: "Fredoka";
+	src: url("/fonts/fredoka-700.woff2") format("woff2");
+	font-weight: 700;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Nunito";
+	src: url("/fonts/nunito-500.woff2") format("woff2");
+	font-weight: 500;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Nunito";
+	src: url("/fonts/nunito-700.woff2") format("woff2");
+	font-weight: 700;
+	font-display: swap;
+}
+@font-face {
+	font-family: "Nunito";
+	src: url("/fonts/nunito-800.woff2") format("woff2");
+	font-weight: 800;
+	font-display: swap;
+}

@@ -1,0 +1,306 @@
+---
+// A sign to print and stand on the table: guests scan it and add their photos
+// to one shared Google Photos album. The address is /sign/<event>/, for example
+// /sign/nye-2026/. It needs the family link; the guests who scan the sign don't.
+//
+// The album comes from the event's `albumUrl`. Until that's set, paste the
+// album's link on the page and print straight away.
+import BaseHead from "../../components/BaseHead.astro";
+import QrCode from "../../components/QrCode.astro";
+import { getPublishedEvent } from "../../lib/events";
+import { pngTwin } from "../../lib/pngs";
+import "../../styles/party.css";
+
+export const prerender = false;
+
+const event = await getPublishedEvent(Astro.params.slug!);
+if (!event) return new Response(null, { status: 404 });
+
+/** Only Google Photos album links, so the code can't be pointed anywhere else. */
+function albumLink(text?: string | null): string | undefined {
+	const link = text?.match(/https:\/\/\S+/)?.[0];
+	if (!link || !URL.canParse(link)) return undefined;
+	const { hostname } = new URL(link);
+	return ["photos.app.goo.gl", "photos.google.com"].includes(hostname) ? link : undefined;
+}
+
+const pasted = Astro.url.searchParams.get("album");
+const album = albumLink(pasted) ?? albumLink(event.data.albumUrl);
+const picture = event.data.heroImage;
+---
+
+<html lang="en">
+	<head>
+		<BaseHead
+			title={`Photo sign: ${event.data.title}`}
+			description="Print it, stand it on the table, and let guests add their photos."
+			image={picture}
+		/>
+	</head>
+	<body>
+		<header class="help">
+			<div>
+				<h1>Photo sign</h1>
+				{
+					album ? (
+						<p>Print it and stand it on the table. Scan it yourself first to check that it opens the right album.</p>
+					) : (
+						<>
+							<p>First, make the album in Google Photos:</p>
+							<ol>
+								<li>Create an album and share it with a link.</li>
+								<li>In the album's options, turn on <strong>Collaborate</strong>, so guests can add photos.</li>
+								<li>Copy the link and paste it here.</li>
+							</ol>
+						</>
+					)
+				}
+				{
+					pasted && !albumLink(pasted) && (
+						<p class="wrong">
+							That isn't a Google Photos album link. It should start with
+							https://photos.app.goo.gl/
+						</p>
+					)
+				}
+				<form>
+					<label for="album">{album ? "Use a different album" : "Album link"}</label>
+					<div class="row">
+						<input id="album" name="album" type="url" inputmode="url" required placeholder="https://photos.app.goo.gl/…" autocomplete="off" />
+						<button type="submit">Make the sign</button>
+					</div>
+				</form>
+			</div>
+			{
+				album && (
+					<div class="print">
+						<button type="button" class="go" onclick="print()">
+							Print it
+						</button>
+						{picture && (
+							<label>
+								<input type="checkbox" id="no-art" /> Leave out the picture (saves ink)
+							</label>
+						)}
+					</div>
+				)
+			}
+		</header>
+
+		{
+			album && (
+				<main class="sheet">
+					{picture && <img class="art" src={pngTwin(picture) ?? picture} alt="" />}
+					<div class="words">
+						<h2>Add your photos!</h2>
+						<div class="scan">
+							<QrCode value={album} label="Code that opens the shared photo album" class="code" />
+							<ol>
+								<li>Point your camera at the code.</li>
+								<li>Tap the link that pops up.</li>
+								<li>Add your pictures and videos.</li>
+							</ol>
+						</div>
+						<p class="album">Everyone's photos land in one shared album.</p>
+						<p class="small">Adding photos takes a Google account. Don't have one? Text them to us.</p>
+					</div>
+				</main>
+			)
+		}
+	</body>
+</html>
+
+<style>
+	/* The sign is laid out in inches, so the screen shows what prints. */
+	html,
+	body {
+		margin: 0;
+		background: #e9edf5;
+		color: #0e1a3b;
+		font-family: "Nunito", system-ui, sans-serif;
+		font-weight: 700;
+	}
+	p,
+	h1,
+	h2,
+	ol {
+		margin: 0;
+		padding: 0;
+	}
+	h1,
+	h2 {
+		font-family: "Fredoka", "Nunito", system-ui, sans-serif;
+		color: #0e1a3b;
+		line-height: 1.1;
+	}
+	.help {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1.2rem 2rem;
+		max-width: 8.5in;
+		box-sizing: border-box;
+		margin: 0 auto;
+		padding: 1.4rem 1.2rem;
+		font-weight: 500;
+		font-size: 1.05rem;
+	}
+	.help > div:first-child {
+		flex: 1 1 20rem;
+	}
+	.help h1 {
+		margin-bottom: 0.4rem;
+		font-size: 1.7rem;
+	}
+	.help ol {
+		padding-left: 1.3em;
+	}
+	.wrong {
+		margin-top: 0.6rem;
+		color: #a4271b;
+		font-weight: 700;
+	}
+	form {
+		margin-top: 0.9rem;
+	}
+	form label {
+		font-size: 0.95rem;
+	}
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.row input {
+		flex: 1 1 14rem;
+		min-width: 0;
+		padding: 0.6em 0.8em;
+		border: 2px solid #b7c0d6;
+		border-radius: 10px;
+		font: inherit;
+		font-size: 1rem;
+	}
+	button {
+		padding: 0.6em 1.2em;
+		border: 0;
+		border-radius: 10px;
+		background: #0e1a3b;
+		color: #ffffff;
+		font: inherit;
+		font-size: 1rem;
+		font-weight: 800;
+		cursor: pointer;
+	}
+	.go {
+		padding: 0.7em 1.8em;
+		border-radius: 999px;
+		font-size: 1.15rem;
+	}
+	.print {
+		display: grid;
+		justify-items: start;
+		gap: 0.6rem;
+		font-size: 0.95rem;
+	}
+
+	.sheet {
+		width: 8.5in;
+		height: 11in;
+		max-width: none;
+		box-sizing: border-box;
+		margin: 0 auto 2rem;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		background: #ffffff;
+	}
+	.art {
+		display: block;
+		width: 100%;
+		height: 4.1in;
+		object-fit: cover;
+		border-radius: 0;
+	}
+	.words {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		justify-content: space-evenly;
+		padding: 0.25in 0.7in 0.4in;
+		line-height: 1.3;
+		text-align: center;
+	}
+	h2 {
+		font-size: 0.86in;
+	}
+	.scan {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.55in;
+		text-align: left;
+	}
+	.sheet :global(.code) {
+		width: 3.3in;
+		height: 3.3in;
+		flex: none;
+	}
+	.scan ol {
+		list-style-position: inside;
+		font-size: 0.3in;
+		line-height: 1.25;
+	}
+	.scan li + li {
+		margin-top: 0.14in;
+	}
+	.album {
+		font-size: 0.25in;
+	}
+	.small {
+		font-size: 0.18in;
+		font-weight: 500;
+	}
+	body:has(#no-art:checked) .art {
+		display: none;
+	}
+	body:has(#no-art:checked) .sheet :global(.code) {
+		width: 4.2in;
+		height: 4.2in;
+	}
+	body:has(#no-art:checked) h2 {
+		font-size: 1.05in;
+	}
+
+	/* On a phone the sign is a preview: shrink it to fit. */
+	@media screen and (max-width: 8.7in) {
+		.sheet {
+			margin: 0;
+			zoom: var(--fit, 0.46);
+		}
+	}
+	@page {
+		size: letter portrait;
+		margin: 0;
+	}
+	@media print {
+		html,
+		body {
+			background: #ffffff;
+		}
+		.help {
+			display: none;
+		}
+		.sheet {
+			margin: 0;
+			-webkit-print-color-adjust: exact;
+			print-color-adjust: exact;
+		}
+	}
+</style>
+
+<script>
+	import { fitSheet } from "../../scripts/fit-sheet";
+	fitSheet();
+</script>

@@ -1,0 +1,29 @@
+---
+// A QR code as crisp, printable SVG. Leave white space around it: scanners
+// need a margin about four dots wide.
+import { encode } from "uqr";
+
+interface Props {
+	value: string;
+	/** What it opens, for people who can't see it. */
+	label: string;
+	class?: string;
+}
+
+const { value, label, class: className } = Astro.props;
+const { data, size } = encode(value, { ecc: "Q", border: 0 });
+// Each run of dark dots in a row becomes one bar.
+let path = "";
+data.forEach((row, y) => {
+	for (let x = 0; x < size; x++) {
+		if (!row[x]) continue;
+		const from = x;
+		while (row[x + 1]) x++;
+		path += `M${from} ${y}h${x - from + 1}v1H${from}z`;
+	}
+});
+---
+
+<svg class={className} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} shape-rendering="crispEdges">
+	<path d={path} fill="#0e1a3b"></path>
+</svg>

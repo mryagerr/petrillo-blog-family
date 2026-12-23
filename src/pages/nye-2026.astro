@@ -1,40 +1,32 @@
 ---
 // New Year's Eve 2026 invitation page — "Let's build the new year!"
 // A standalone, self-styled page (night-sky theme) served at /nye-2026/.
-// Text lives right in the markup below; edit it there.
+// The tiles' text lives right in the markup below. The RSVP link, the potluck
+// list and what's still needed come from the event file
+// (src/content/events/nye-2026.md), so change those there.
 // PII: no street address on this page — "at our place" only, and responses
 // go through the RSVP form link.
 import BaseHead from "../components/BaseHead.astro";
+import BrickYear from "../components/BrickYear.astro";
+import InviteCalendar from "../components/InviteCalendar.astro";
+import { BLUE, GREEN, RED, YELLOW } from "../lib/bricks";
+import { getPublishedEvent, statusOf } from "../lib/events";
+import "../styles/party.css";
 
 // Rendered on each visit so its link-preview tags use the live host.
 export const prerender = false;
 
+const EVENT_SLUG = "nye-2026";
+const event = await getPublishedEvent(EVENT_SLUG);
+if (!event) return new Response(null, { status: 404 });
+
 const PAGE_TITLE = "New Year's Eve 2026 – You're invited";
 const PAGE_DESCRIPTION =
 	"You're invited · Family New Year's Eve. Thursday, December 31, 4:00 to 10:00 PM.";
-const RSVP_URL = "https://forms.gle/TopFqndPnoPi4JxL6";
-const RSVP_LABEL = "forms.gle/TopFqndPnoPi4JxL6";
-// Link-preview picture (same art as the event page; see BaseHead).
-const HERO_IMAGE = "/nye-2026-hero.svg";
-
-// Potluck sign-ups so far, by course. Dishes only, never who's bringing them.
-// Keep this in step with the table in src/content/events/nye-2026.md.
-const POTLUCK: { course: string; dishes: string[] }[] = [
-	{ course: "Appetizers", dishes: ["Mini quiche (or other appetizers)", "Buffalo chicken dip"] },
-	{ course: "Sides", dishes: ["Mexican street corn or a tray of lumpia", "Rainbow chickpea salad"] },
-	{ course: "Mains", dishes: ["Steak"] },
-	{ course: "For the kids", dishes: ["Dino nuggets"] },
-	{ course: "Dessert", dishes: ["Rice Krispies treats"] },
-	{ course: "Drinks", dishes: ["Champagne"] },
-];
-const POTLUCK_STILL_NEEDED =
-	"another dessert, another main, and kid-friendly drinks like juice or sparkling cider";
-
-// Palette
-const RED = "#E8483C";
-const YELLOW = "#FFC83D";
-const BLUE = "#3D8BFF";
-const GREEN = "#3FBF6A";
+const { rsvpUrl, potluck, potluckNeeded, heroImage } = event.data;
+const courses = Object.entries(potluck ?? {}).filter(([, dishes]) => dishes.length > 0);
+// After the party this page turns into a thank-you.
+const isPast = statusOf(event) === "past";
 
 // ---------------------------------------------------------------------------
 // Night-sky decoration: scattered stars + four starburst fireworks.
@@ -85,60 +77,11 @@ const rays = (b: Burst) =>
 			dy: f(b.cy + Math.sin(a) * b.r),
 		};
 	});
-
-// ---------------------------------------------------------------------------
-// "2027" in pixel-art toy bricks: each digit is a 3-wide × 5-tall grid.
-// A brick with no brick directly above it gets two studs on top.
-// ---------------------------------------------------------------------------
-const DIGITS: Record<string, string[]> = {
-	"2": ["111", "001", "111", "100", "111"],
-	"0": ["111", "101", "101", "101", "111"],
-	"7": ["111", "001", "001", "001", "001"],
-};
-const YEAR: { digit: string; color: string; dark: string }[] = [
-	{ digit: "2", color: RED, dark: "#B8362C" },
-	{ digit: "0", color: YELLOW, dark: "#D9A01C" },
-	{ digit: "2", color: BLUE, dark: "#2A67C9" },
-	{ digit: "7", color: GREEN, dark: "#2D9450" },
-];
-const BRICK_W = 40;
-const BRICK_H = 24;
-const GAP = 2;
-const STUD_H = 6;
-const DIGIT_GAP = 26;
-const DIGIT_W = 3 * BRICK_W + 2 * GAP;
-const YEAR_W = YEAR.length * DIGIT_W + (YEAR.length - 1) * DIGIT_GAP;
-const YEAR_H = STUD_H + 5 * BRICK_H + 4 * GAP;
-
-const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
-	const rows = DIGITS[digit];
-	const out: { x: number; y: number; color: string; dark: string; studs: boolean; digit: number }[] = [];
-	rows.forEach((row, r) => {
-		[...row].forEach((cell, c) => {
-			if (cell !== "1") return;
-			out.push({
-				x: d * (DIGIT_W + DIGIT_GAP) + c * (BRICK_W + GAP),
-				y: STUD_H + r * (BRICK_H + GAP),
-				color,
-				dark,
-				studs: r === 0 || rows[r - 1][c] !== "1",
-				digit: d, // which of the four digits (they hop one after another)
-			});
-		});
-	});
-	return out;
-});
 ---
 
 <html lang="en">
 	<head>
-		<BaseHead title={PAGE_TITLE} description={PAGE_DESCRIPTION} image={HERO_IMAGE} />
-		<link rel="preconnect" href="https://fonts.googleapis.com" />
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link
-			rel="stylesheet"
-			href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@500;700;800&display=swap"
-		/>
+		<BaseHead title={PAGE_TITLE} description={PAGE_DESCRIPTION} image={heroImage} />
 	</head>
 	<body class="nye">
 		<main class="page">
@@ -165,39 +108,51 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 					))}
 				</svg>
 
-				<p class="eyebrow">You're invited · Family New Year's Eve</p>
-				<h1>Let's build<br />the new year!</h1>
+				{
+					isPast ? (
+						<>
+							<p class="eyebrow">Family New Year's Eve 2026</p>
+							<h1>Happy 2027!</h1>
+						</>
+					) : (
+						<>
+							<p class="eyebrow">You're invited · Family New Year's Eve</p>
+							<h1>
+								Let's build
+								<br />
+								the new year!
+							</h1>
+						</>
+					)
+				}
 			</header>
 
-			<svg
-				class="year"
-				viewBox={`0 0 ${YEAR_W} ${YEAR_H}`}
-				aria-hidden="true"
-				focusable="false"
-			>
-				{bricks.map((b) => (
-					<g class={`brick digit-${b.digit + 1}`}>
-						{b.studs && (
-							<>
-								<rect x={b.x + 7} y={b.y - STUD_H} width="10" height={STUD_H + 2} rx="2" fill={b.color} />
-								<rect x={b.x + BRICK_W - 17} y={b.y - STUD_H} width="10" height={STUD_H + 2} rx="2" fill={b.color} />
-							</>
-						)}
-						<rect x={b.x} y={b.y} width={BRICK_W} height={BRICK_H} rx="3" fill={b.dark} />
-						<rect x={b.x} y={b.y} width={BRICK_W} height={BRICK_H - 5} rx="3" fill={b.color} />
-					</g>
-				))}
-			</svg>
+			<BrickYear value={2027} class="year" />
 
+			{
+				isPast && (
+					<section class="when thanks">
+						<p class="when-date">Thanks for building it with us</p>
+						<p class="when-time">See you next year!</p>
+						<a class="rsvp" href={`/events/${EVENT_SLUG}/`}>
+							See the party page
+						</a>
+					</section>
+				)
+			}
+
+			{!isPast && (
+			<>
 			<section class="when" aria-label="When">
 				<p class="when-date">Thursday, December 31</p>
 				<p class="when-time">4:00 to 10:00 PM · at our place</p>
 			</section>
 
-			<!-- RSVP up top too, so guests don't have to scroll to find it.
-			     The full "Are you coming?" box is still at the bottom. -->
+			{/* RSVP up top too, so guests don't have to scroll to find it. The full
+			    "Are you coming?" box is still at the bottom. */}
 			<div class="top-rsvp">
-				<a class="rsvp rsvp--top" href={RSVP_URL} target="_blank" rel="noopener">RSVP &amp; pick your dish</a>
+				{rsvpUrl && <a class="rsvp rsvp--top" href={rsvpUrl} target="_blank" rel="noopener">RSVP &amp; pick your dish</a>}
+				<InviteCalendar event={event} />
 			</div>
 
 			<section class="happening" aria-labelledby="happening-heading">
@@ -298,34 +253,40 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 				</ul>
 			</section>
 
-			<section class="potluck" aria-labelledby="potluck-heading">
-				<h2 id="potluck-heading">On the potluck table so far</h2>
-				<p class="potluck-intro">Pick something different so we have a little of everything!</p>
-				<dl class="courses">
-					{
-						POTLUCK.map(({ course, dishes }) => (
+			{courses.length > 0 && (
+				<section class="potluck" aria-labelledby="potluck-heading">
+					<h2 id="potluck-heading">On the potluck table so far</h2>
+					<p class="potluck-intro">Pick something different so we have a little of everything!</p>
+					<dl class="courses">
+						{courses.map(([course, dishes]) => (
 							<div class="course">
 								<dt>{course}</dt>
 								{dishes.map((dish) => (
 									<dd>{dish}</dd>
 								))}
 							</div>
-						))
-					}
-				</dl>
-				{POTLUCK_STILL_NEEDED && (
-					<p class="potluck-needed">
-						<strong>Still could use:</strong> {POTLUCK_STILL_NEEDED}.
-					</p>
-				)}
-			</section>
+						))}
+					</dl>
+					{potluckNeeded && (
+						<p class="potluck-needed">
+							<strong>Still could use:</strong> {potluckNeeded}.
+						</p>
+					)}
+				</section>
+			)}
 
 			<section class="cta" aria-labelledby="cta-heading">
 				<h2 id="cta-heading">Are you coming?</h2>
 				<p>Let us know, and sign up for a potluck dish so we have a little of everything.</p>
-				<a class="rsvp" href={RSVP_URL} target="_blank" rel="noopener">RSVP &amp; pick your dish</a>
-				<p class="rsvp-link"><strong>{RSVP_LABEL}</strong></p>
+				{rsvpUrl && (
+					<>
+						<a class="rsvp" href={rsvpUrl} target="_blank" rel="noopener">RSVP &amp; pick your dish</a>
+						<p class="rsvp-link"><strong>{rsvpUrl.replace(/^https?:\/\//, "")}</strong></p>
+					</>
+				)}
 			</section>
+			</>
+			)}
 		</main>
 	</body>
 </html>
@@ -396,8 +357,8 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 		margin: 0;
 	}
 
-	/* --- 2027 in bricks --- */
-	.year {
+	/* --- 2027 in bricks (drawn by BrickYear.astro) --- */
+	.page :global(.year) {
 		display: block;
 		width: min(100%, 560px);
 		height: auto;
@@ -431,9 +392,13 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 	}
 	.top-rsvp {
 		margin: 0 0 2.75rem;
+		color: var(--tile-text);
+	}
+	.thanks .rsvp {
+		margin-bottom: 0.2rem;
 	}
 	.rsvp.rsvp--top {
-		margin: 0;
+		margin: 0 0 0.8rem;
 		background: var(--yellow);
 		color: var(--navy);
 	}
@@ -592,8 +557,7 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 			grid-template-columns: 1fr 1fr;
 		}
 	}
-	/* --- Animation: twinkling sky, bursting fireworks, hopping bricks, moving
-	   icons. Turned off for anyone who asks their device to reduce motion. --- */
+	/* --- Animation: twinkling sky, bursting fireworks, moving icons. Turned off for anyone who asks their device to reduce motion. --- */
 	.stars circle {
 		animation: twinkle 2.6s ease-in-out infinite;
 	}
@@ -642,31 +606,6 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 		100% {
 			transform: scale(1.12);
 			opacity: 0;
-		}
-	}
-	.brick {
-		animation: hop 4s ease-in-out infinite;
-	}
-	.digit-2 {
-		animation-delay: 0.2s;
-	}
-	.digit-3 {
-		animation-delay: 0.4s;
-	}
-	.digit-4 {
-		animation-delay: 0.6s;
-	}
-	@keyframes hop {
-		0%,
-		20%,
-		100% {
-			transform: translateY(0);
-		}
-		8% {
-			transform: translateY(-14px);
-		}
-		14% {
-			transform: translateY(2px);
 		}
 	}
 	.hop {
@@ -768,7 +707,6 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 	@media (prefers-reduced-motion: reduce) {
 		.stars circle,
 		.burst,
-		.brick,
 		.hop,
 		.steam,
 		.flame,

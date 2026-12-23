@@ -7,32 +7,39 @@
 // linked from the buttons below.
 // PII: no addresses or guest names here; responses go through the RSVP form.
 import BaseHead from "../components/BaseHead.astro";
-import { getPublishedEvent } from "../lib/events";
+import InviteCalendar from "../components/InviteCalendar.astro";
+import { BLUE, GREEN, YELLOW } from "../lib/bricks";
+import { longDay } from "../lib/dates";
+import { getPublishedEvent, signUpRuntime, statusOf } from "../lib/events";
+import { signUpTotals } from "../lib/signups";
+import "../styles/party.css";
 
 // Rendered on each visit so its link-preview tags use the live host.
 export const prerender = false;
 
 const EVENT_SLUG = "michaels-40th-birthday-trip";
 const event = await getPublishedEvent(EVENT_SLUG);
-if (!event) {
-	return new Response("Event not found", { status: 404 });
-}
+if (!event) return new Response(null, { status: 404 });
 
 const PAGE_TITLE = "Michael's 40th Birthday Trip – You're invited";
 const PAGE_DESCRIPTION =
 	"You're invited · Michael's 40th. Lazy rivers in Las Vegas and tubing in Zion, June 15–25, 2027. Join for all of it or just part.";
-// The RSVP link comes from the event file, so changing it there updates this page too.
-const RSVP_URL = event.data.rsvpUrl;
 const ITINERARY_URL = `/events/${EVENT_SLUG}/`;
-// Sign-up deadline, shown under both sign-up buttons. Keep it in step with the
-// date in the event file (rsvpNote and the "Sign up" lines).
-const SIGN_UP_BY = "March 1, 2027";
+// The sign-up link and deadline come from the event file, so changing them
+// there updates this page too.
+const RSVP_URL = event.data.rsvpUrl;
+const SIGN_UP_BY = event.data.rsvpBy && longDay(event.data.rsvpBy);
+// Once enough households have signed up, each leg says how many are coming.
+const totals = await signUpTotals(event.data.signUps, signUpRuntime(Astro.locals));
+const soFar = (leg: string) => {
+	const people = totals?.groups.find((g) => g.name === leg)?.people;
+	return people ? `${people} ${people === 1 ? "person" : "people"} so far` : undefined;
+};
+// After the trip this page turns into a thank-you.
+const isPast = statusOf(event) === "past";
 
 // Palette
 const CORAL = "#FF6B5B";
-const YELLOW = "#FFC83D";
-const BLUE = "#3D8BFF";
-const GREEN = "#3FBF6A";
 const WATER = "#33BFD3";
 const SAND = "#F6D9A6";
 ---
@@ -40,18 +47,31 @@ const SAND = "#F6D9A6";
 <html lang="en">
 	<head>
 		<BaseHead title={PAGE_TITLE} description={PAGE_DESCRIPTION} image={event.data.heroImage} />
-		<link rel="preconnect" href="https://fonts.googleapis.com" />
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link
-			rel="stylesheet"
-			href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@500;700;800&display=swap"
-		/>
 	</head>
 	<body class="river">
 		<main class="page">
 			<header class="top">
-				<p class="eyebrow">You're invited · Michael's 40th Birthday Trip</p>
-				<h1>Let's float<br />into 40!</h1>
+				{
+					isPast ? (
+						<>
+							<p class="eyebrow">Michael's 40th Birthday Trip</p>
+							<h1>
+								We floated
+								<br />
+								into 40!
+							</h1>
+						</>
+					) : (
+						<>
+							<p class="eyebrow">You're invited · Michael's 40th Birthday Trip</p>
+							<h1>
+								Let's float
+								<br />
+								into 40!
+							</h1>
+						</>
+					)
+				}
 			</header>
 
 			<!-- Animation made from the hero SVG by scripts/render-river.mjs. People
@@ -68,21 +88,34 @@ const SAND = "#F6D9A6";
 				/>
 			</picture>
 
+			{
+				isPast && (
+					<section class="when">
+						<p class="when-date">Thanks for coming along</p>
+						<p class="when-time">Las Vegas &amp; Zion, June 2027</p>
+						<a class="rsvp" href={ITINERARY_URL}>
+							See the trip page
+						</a>
+					</section>
+				)
+			}
+
+			{!isPast && (
+			<>
 			<section class="when" aria-label="When">
 				<p class="when-date">June 15 – 25, 2027</p>
 				<p class="when-time">Las Vegas &amp; Zion · join for all of it or just part</p>
 			</section>
 
-			{
-				RSVP_URL && (
-					<div class="top-rsvp">
-						<a class="rsvp rsvp--top" href={RSVP_URL} target="_blank" rel="noopener">
-							Sign up for the trip
-						</a>
-						<p class="rsvp-by">Please sign up by {SIGN_UP_BY}</p>
-					</div>
-				)
-			}
+			<div class="top-rsvp">
+				{RSVP_URL && (
+					<a class="rsvp rsvp--top" href={RSVP_URL} target="_blank" rel="noopener">
+						Sign up for the trip
+					</a>
+				)}
+				{SIGN_UP_BY && <p class="rsvp-by">Please sign up by {SIGN_UP_BY}</p>}
+				<InviteCalendar event={event} />
+			</div>
 
 			<section class="legs" aria-labelledby="legs-heading">
 				<h2 id="legs-heading">Three legs, one long float</h2>
@@ -96,18 +129,21 @@ const SAND = "#F6D9A6";
 						<h3>Las Vegas · MGM Grand</h3>
 						<p class="leg-dates">Jun 15 – 18</p>
 						<p>Lazy river days and the Strip.</p>
+						{soFar("MGM Grand") && <p class="so-far">{soFar("MGM Grand")}</p>}
 					</li>
 					<li class="leg leg--zion">
 						<span class="leg-emoji" aria-hidden="true">🏜️</span>
 						<h3>Zion National Park</h3>
 						<p class="leg-dates">Jun 19 – 21</p>
 						<p>The Narrows, tubing, and the 40th birthday dinner in Springdale. Book your Zion hotel now: Springdale fills up early.</p>
+						{soFar("Zion") && <p class="so-far">{soFar("Zion")}</p>}
 					</li>
 					<li class="leg">
 						<span class="leg-emoji" aria-hidden="true">🌴</span>
 						<h3>Las Vegas · Mandalay Bay</h3>
 						<p class="leg-dates">Jun 22 – 25</p>
 						<p>More lazy river, then the drive home.</p>
+						{soFar("Mandalay Bay") && <p class="so-far">{soFar("Mandalay Bay")}</p>}
 					</li>
 				</ol>
 			</section>
@@ -215,7 +251,7 @@ const SAND = "#F6D9A6";
 			<section class="cta" aria-labelledby="cta-heading">
 				<h2 id="cta-heading">Grab a tube?</h2>
 				<p>
-					Sign up by {SIGN_UP_BY}: let Michael know which days you can make it, how
+					{SIGN_UP_BY && `Sign up by ${SIGN_UP_BY}: `}let Michael know which days you can make it, how
 					many are coming, and what you're in for.
 				</p>
 				{
@@ -230,6 +266,8 @@ const SAND = "#F6D9A6";
 					activities. Hotels, packing list, costs and FAQs are on the <a href={ITINERARY_URL}>trip page</a>.
 				</p>
 			</section>
+			</>
+			)}
 		</main>
 	</body>
 </html>
@@ -237,10 +275,9 @@ const SAND = "#F6D9A6";
 <style define:vars={{ sand: SAND }}>
 	.river {
 		--deep: #0a4d5c;
-		--tile: #0f6676;
+		--tile: #0d5f6e;
 		--tile-text: #cdeef2;
 		--yellow: #ffc83d;
-		--coral: #ff6b5b;
 		--slate: #2f5d67;
 		background: var(--deep);
 		color: #ffffff;
@@ -323,8 +360,11 @@ const SAND = "#F6D9A6";
 	.top-rsvp {
 		margin: 0 0 2.75rem;
 	}
+	.top-rsvp {
+		color: var(--tile-text);
+	}
 	.rsvp-by {
-		margin: 0.6rem 0 0;
+		margin: 0.6rem 0;
 		color: var(--yellow);
 		font-weight: 800;
 	}
@@ -370,9 +410,19 @@ const SAND = "#F6D9A6";
 		padding: 1.2rem 1.25rem;
 		margin: 0;
 	}
+	/* The party leg: the same coral, dark enough to read white words on. */
 	.leg--zion {
-		background: var(--coral);
+		background: #b93c2c;
 		color: #ffffff;
+	}
+	.so-far {
+		display: inline-block;
+		margin-top: 0.7rem;
+		padding: 0.15em 0.8em;
+		border-radius: 999px;
+		background: var(--deep);
+		color: #ffffff;
+		font-weight: 800;
 	}
 	.leg-emoji {
 		font-size: 1.8rem;
@@ -501,7 +551,7 @@ const SAND = "#F6D9A6";
 			grid-template-columns: 1fr 1fr;
 		}
 	}
-	/* --- Animation: the icons move a little (the river scene is its own GIF).
+	/* --- Animation: the icons move a little (the river scene is its own file).
 	   Turned off for anyone who asks their device to reduce motion. --- */
 	.bob,
 	.tube {

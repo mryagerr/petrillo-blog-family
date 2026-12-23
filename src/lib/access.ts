@@ -77,7 +77,9 @@ export const OPEN_PAGES: readonly string[] = [
 	// New Year's Eve extras: the TV can't type a key.
 	"/nye-2026/tv/",
 	"/nye-2026/trivia/", // shows no questions until the party starts
-	"/nye-2026/kids-sheet/",
+	"/now.json",
+	// Printable question sheet with nothing filled in.
+	"/kids-sheet/",
 	// An old shared address that forwards to the 40th trip page.
 	"/events/michael-petrillo-40th-birthday/",
 	// Without the key these list only the events that open without the key.
