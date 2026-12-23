@@ -17,6 +17,19 @@ const RSVP_LABEL = "forms.gle/TopFqndPnoPi4JxL6";
 // Link-preview picture (same art as the event page; see BaseHead).
 const HERO_IMAGE = "/nye-2026-hero.svg";
 
+// Potluck sign-ups so far, by course. Dishes only, never who's bringing them.
+// Keep this in step with the table in src/content/events/nye-2026.md.
+const POTLUCK: { course: string; dishes: string[] }[] = [
+	{ course: "Appetizers", dishes: ["Mini quiche (or other appetizers)", "Buffalo chicken dip"] },
+	{ course: "Sides", dishes: ["Mexican street corn or a tray of lumpia", "Rainbow chickpea salad"] },
+	{ course: "Mains", dishes: ["Steak"] },
+	{ course: "For the kids", dishes: ["Dino nuggets"] },
+	{ course: "Dessert", dishes: ["Rice Krispies treats"] },
+	{ course: "Drinks", dishes: ["Champagne"] },
+];
+const POTLUCK_STILL_NEEDED =
+	"another dessert, another main, and kid-friendly drinks like juice or sparkling cider";
+
 // Palette
 const RED = "#E8483C";
 const YELLOW = "#FFC83D";
@@ -285,6 +298,28 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 				</ul>
 			</section>
 
+			<section class="potluck" aria-labelledby="potluck-heading">
+				<h2 id="potluck-heading">On the potluck table so far</h2>
+				<p class="potluck-intro">Pick something different so we have a little of everything!</p>
+				<dl class="courses">
+					{
+						POTLUCK.map(({ course, dishes }) => (
+							<div class="course">
+								<dt>{course}</dt>
+								{dishes.map((dish) => (
+									<dd>{dish}</dd>
+								))}
+							</div>
+						))
+					}
+				</dl>
+				{POTLUCK_STILL_NEEDED && (
+					<p class="potluck-needed">
+						<strong>Still could use:</strong> {POTLUCK_STILL_NEEDED}.
+					</p>
+				)}
+			</section>
+
 			<section class="cta" aria-labelledby="cta-heading">
 				<h2 id="cta-heading">Are you coming?</h2>
 				<p>Let us know, and sign up for a potluck dish so we have a little of everything.</p>
@@ -450,6 +485,51 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 		font-size: 1rem;
 	}
 
+	/* --- Potluck sign-ups --- */
+	.potluck {
+		margin: 0 0 2.75rem;
+	}
+	.potluck h2 {
+		color: var(--yellow);
+		font-size: clamp(1.8rem, 6vw, 2.4rem);
+		margin: 0 0 0.5rem;
+	}
+	.potluck-intro {
+		color: var(--tile-text);
+		margin-bottom: 1.25rem;
+	}
+	.courses {
+		margin: 0;
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: 1rem;
+		text-align: left;
+	}
+	.course {
+		background: var(--tile);
+		border-radius: 22px;
+		padding: 1.1rem 1.25rem;
+	}
+	.course dt {
+		font-family: "Fredoka", "Nunito", system-ui, sans-serif;
+		font-weight: 700;
+		color: var(--yellow);
+		font-size: 1.15rem;
+		margin-bottom: 0.3rem;
+	}
+	.course dd {
+		margin: 0;
+		color: #ffffff;
+		font-size: 1rem;
+	}
+	.potluck-needed {
+		margin-top: 1.25rem;
+		color: var(--tile-text);
+	}
+	.potluck-needed strong {
+		color: #ffffff;
+	}
+
 	/* --- Call to action --- */
 	.cta {
 		background: var(--yellow);
@@ -507,7 +587,8 @@ const bricks = YEAR.flatMap(({ digit, color, dark }, d) => {
 		.page {
 			padding: 3rem 1.5rem 4rem;
 		}
-		.tiles {
+		.tiles,
+		.courses {
 			grid-template-columns: 1fr 1fr;
 		}
 	}
