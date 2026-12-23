@@ -1,6 +1,6 @@
 {
 	"name": "petrillo-blog-family",
-	"description": "Build a personal website, blog, or portfolio with Astro.",
+	"description": "The Petrillo family's events website.",
 	"cloudflare": {
 		"label": "Astro Framework Starter",
 		"products": [
@@ -31,10 +31,12 @@
 		"astro": "astro",
 		"build": "astro build",
 		"cf-typegen": "wrangler types",
-		"check": "astro build && tsc && wrangler deploy --dry-run",
+		"check": "npm test && npm run check:privacy && astro build && tsc && wrangler deploy --dry-run",
+		"check:privacy": "node scripts/check-privacy.mjs",
 		"deploy": "wrangler deploy",
 		"dev": "astro dev",
-		"preview": "astro build && wrangler dev"
+		"preview": "astro build && wrangler dev",
+		"test": "node --test tests/*.test.ts"
 	},
 	"type": "module"
 }

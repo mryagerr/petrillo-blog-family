@@ -1,0 +1,41 @@
+# Checks every change before it's merged: the tests, a scan for anything
+# private, and a full build. A red ✗ on a pull request means don't merge yet.
+#
+# It doesn't publish anything. Cloudflare does that, from main.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # The raw movie export isn't for merging, so there's nothing to check
+    # (.github/workflows/library-refresh.yml cleans it and closes its request).
+    if: github.head_ref != 'plex-catalog-data'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASTRO_TELEMETRY_DISABLED: 1
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run check:privacy
+      - run: npx astro build
+      - run: npx tsc
+      - run: npx wrangler deploy --dry-run
