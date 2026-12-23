@@ -1,21 +1,18 @@
 ---
 import { render } from "astro:content";
 import EventPost from "../../layouts/EventPost.astro";
-import { getPublishedEvent, isPastEvent } from "../../lib/events";
+import { getPublishedEvent } from "../../lib/events";
 
 // Rendered on each visit (not frozen at build time) so the page flips from
-// "upcoming" (RSVP, countdown) to "past" (recap) on the right day without a
-// redeploy. Drafts and unknown slugs get a 404.
+// "upcoming" (RSVP, countdown) to "past" (photos, recap) on the right day
+// without a redeploy. Drafts and unknown addresses get the not-found page.
 export const prerender = false;
 
 const event = await getPublishedEvent(Astro.params.slug);
-if (!event) {
-	return new Response("Event not found", { status: 404 });
-}
+if (!event) return new Response(null, { status: 404 });
 const { Content } = await render(event);
-const isPast = isPastEvent(event);
 ---
 
-<EventPost event={event} isPast={isPast}>
+<EventPost event={event}>
 	<Content />
 </EventPost>

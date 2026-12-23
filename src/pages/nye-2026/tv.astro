@@ -1,0 +1,821 @@
+---
+// New Year's Eve on the big screen, at /nye-2026/tv/: a countdown to the
+// 9 PM ball drop while the 2027 builds itself brick by brick, then fireworks.
+// Opens without the family link, so it's easy to type on a TV.
+//
+// - The first 31 bricks land one by one from the start of the party; the last
+//   ten land one per second in the final ten seconds.
+// - Move the mouse or press a key for the controls: full screen, a rehearsal,
+//   and a nudge to match a broadcast that runs a few seconds behind.
+// - The script is plain, older-style JavaScript on purpose: TVs have old browsers.
+import BaseHead from "../../components/BaseHead.astro";
+import { BRICK_H, BRICK_W, STUD_H, brickNumber } from "../../lib/bricks";
+import { parseTime, timedInstants, zonedInstant } from "../../lib/dates";
+import { getPublishedEvent } from "../../lib/events";
+import "../../styles/party.css";
+
+export const prerender = false;
+
+const event = await getPublishedEvent("nye-2026");
+const party = event && timedInstants(event.data);
+if (!event?.data.eventDate || !party) return new Response(null, { status: 404 });
+
+/** When the ball drops, in our own time. */
+const BALL_DROPS = "9:00 PM";
+
+// What's on tonight, in order. Give something a `time` ("6:00 PM") and the
+// screen counts down to it; without one it's just listed.
+const TONIGHT: { what: string; time?: string }[] = [
+	{ time: event.data.startTime, what: "Come on in" },
+	{ what: "Build the giant 2027" },
+	{ what: "Potluck dinner" },
+	{ what: "S'mores at the fire pit" },
+	{ what: "Games and 2026 trivia" },
+	{ time: BALL_DROPS, what: "Count down with Times Square" },
+	{ time: event.data.endTime, what: "Home by bedtime" },
+];
+
+const day = event.data.eventDate;
+const instant = (time?: string): number | undefined => {
+	const t = parseTime(time);
+	return t ? zonedInstant(day, t.h * 60 + t.m).valueOf() : undefined;
+};
+const { bricks, width, height } = brickNumber(day.getUTCFullYear() + 1);
+const settings = {
+	now: Date.now(),
+	start: party.start.valueOf(),
+	target: instant(BALL_DROPS),
+	tonight: TONIGHT.map((t) => ({ what: t.what, at: instant(t.time) })),
+};
+const shortTime = (time?: string) => time?.replace(":00", "");
+
+// A few stars, in the same places every time.
+let seed = 2027;
+const random = () => {
+	seed = (seed * 16807) % 2147483647;
+	return (seed - 1) / 2147483646;
+};
+const stars = Array.from({ length: 70 }, () => ({
+	x: Math.round(random() * 1600),
+	y: Math.round(random() ** 1.4 * 900),
+	r: random() < 0.25 ? 2.4 : 1.4,
+}));
+---
+
+<html lang="en">
+	<head>
+		<BaseHead
+			title="New Year's Eve countdown"
+			description="The countdown for the big screen."
+			image={event.data.heroImage}
+		/>
+	</head>
+	<body>
+		<canvas id="sky" aria-hidden="true"></canvas>
+		<svg class="stars" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+			{stars.map((s) => <circle cx={s.x} cy={s.y} r={s.r} fill="#ffffff" />)}
+		</svg>
+		<main id="stage">
+			<section class="clock">
+				<p class="label" id="label">until the ball drops</p>
+				<p class="time" id="time" role="timer">&nbsp;</p>
+				<svg class="bricks" viewBox={`0 0 ${width} ${height}`} aria-hidden="true" focusable="false">
+					<g fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.5">
+						{bricks.map((b) => <rect x={b.x + 1} y={b.y + 1} width={BRICK_W - 2} height={BRICK_H - 2} rx="3" />)}
+					</g>
+					{
+						bricks.map((b) => (
+							<g class="brick">
+								<rect x={b.x + 7} y={b.y - STUD_H} width="10" height={STUD_H + 2} rx="2" fill={b.color} />
+								<rect x={b.x + BRICK_W - 17} y={b.y - STUD_H} width="10" height={STUD_H + 2} rx="2" fill={b.color} />
+								<rect x={b.x} y={b.y} width={BRICK_W} height={BRICK_H} rx="3" fill={b.dark} />
+								<rect x={b.x} y={b.y} width={BRICK_W} height={BRICK_H - 5} rx="3" fill={b.color} />
+							</g>
+						))
+					}
+				</svg>
+				<p class="caption" id="caption">&nbsp;</p>
+			</section>
+			<aside class="tonight">
+				<h1>Family New Year's Eve</h1>
+				<div class="next">
+					<p>Up next</p>
+					<p class="next-what" id="next-what">&nbsp;</p>
+					<p class="next-in" id="next-in">&nbsp;</p>
+				</div>
+				<ol>
+					{
+						TONIGHT.map((t) => (
+							<li>
+								<span class="at">{shortTime(t.time)}</span>
+								<span>{t.what}</span>
+							</li>
+						))
+					}
+				</ol>
+			</aside>
+		</main>
+
+		<div class="controls" id="controls">
+			<button type="button" id="full">Full screen</button>
+			<button type="button" id="rehearse">Rehearse the last 15 seconds</button>
+			<span class="nudge">
+				<span id="nudge-text">Matches the clock</span>
+				<button type="button" data-nudge="-5">−5 s</button>
+				<button type="button" data-nudge="-1">−1 s</button>
+				<button type="button" data-nudge="1">+1 s</button>
+				<button type="button" data-nudge="5">+5 s</button>
+			</span>
+			<a href="/nye-2026/trivia/">Trivia</a>
+		</div>
+		<script is:inline type="application/json" id="settings" set:html={JSON.stringify(settings)} />
+		<script is:inline>
+			(function () {
+				var byId = function (id) { return document.getElementById(id); };
+				var settings = JSON.parse(byId("settings").textContent);
+				var body = document.body;
+				var bricks = document.querySelectorAll(".brick");
+				var items = document.querySelectorAll(".tonight li");
+				var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+				var LAST = 10; // seconds of one brick each
+				var EARLY = bricks.length - LAST;
+
+				// --- The time, from the server ----------------------------------
+				var ticks = function () { return window.performance && performance.now ? performance.now() : Date.now(); };
+				var base = settings.now;
+				var baseAt = ticks();
+				var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+				if (nav && nav.responseStart > 0 && nav.responseStart < baseAt) baseAt = nav.responseStart;
+				var now = function () { return base + (ticks() - baseAt); };
+				function sync() {
+					var sent = ticks();
+					var request = new XMLHttpRequest();
+					request.open("GET", "/now.json?" + Math.random());
+					request.onload = function () {
+						var got = ticks();
+						if (got - sent > 3000) return; // too slow to trust
+						try {
+							base = JSON.parse(request.responseText).now + (got - sent) / 2;
+							baseAt = got;
+							update();
+						} catch (e) { /* keep the time we have */ }
+					};
+					request.send();
+				}
+				sync();
+				setInterval(sync, 5 * 60 * 1000);
+
+				// --- Matching a delayed broadcast -------------------------------
+				var nudge = 0;
+				try { nudge = parseInt(localStorage.getItem("nye-nudge"), 10) || 0; } catch (e) { /* private window */ }
+				function setNudge(seconds) {
+					nudge = Math.max(-60, Math.min(180, seconds));
+					try { localStorage.setItem("nye-nudge", String(nudge)); } catch (e) { /* private window */ }
+					showNudge();
+					update();
+				}
+				function showNudge() {
+					var n = Math.abs(nudge);
+					byId("nudge-text").textContent = nudge === 0
+						? "Matches the clock"
+						: "Zero comes " + n + (n === 1 ? " second " : " seconds ") + (nudge > 0 ? "later" : "earlier");
+				}
+
+				// --- Rehearsing -------------------------------------------------
+				var rehearsal = 0; // when the pretend countdown hits zero
+				function rehearse(seconds) {
+					rehearsal = now() + seconds * 1000;
+					stopShow();
+					update();
+				}
+				function backToReal() {
+					rehearsal = 0;
+					stopShow();
+					update();
+				}
+
+				// --- Drawing the screen -----------------------------------------
+				var placed = -1;
+				var timer;
+				function twoDigits(n) { return (n < 10 ? "0" : "") + n; }
+				function write(text) {
+					// One fixed-width box per digit, so the clock doesn't wobble.
+					var html = "";
+					for (var i = 0; i < text.length; i++) {
+						var c = text.charAt(i);
+						html += '<span class="' + (c === ":" ? "colon" : "digit") + '">' + c + "</span>";
+					}
+					byId("time").innerHTML = html;
+				}
+				function duration(ms) {
+					var minutes = Math.ceil(ms / 60000);
+					if (minutes < 60) return "in " + minutes + (minutes === 1 ? " minute" : " minutes");
+					var hours = Math.floor(minutes / 60);
+					if (hours >= 24) {
+						var days = Math.round(hours / 24);
+						return "in " + days + (days === 1 ? " day" : " days");
+					}
+					return "in " + hours + " h " + (minutes % 60) + " min";
+				}
+				function build(count) {
+					if (count === placed) return;
+					var cascade = placed < 0 || count - placed > 1;
+					for (var i = 0; i < bricks.length; i++) {
+						var on = i < count;
+						if (on && !bricks[i].classList.contains("in")) {
+							bricks[i].style.animationDelay = cascade ? i * 0.05 + "s" : "0s";
+							bricks[i].classList.add("in");
+						} else if (!on) {
+							bricks[i].classList.remove("in");
+						}
+					}
+					placed = count;
+				}
+				function setMode(mode) {
+					if (body.getAttribute("data-mode") !== mode) body.setAttribute("data-mode", mode);
+				}
+
+				function update() {
+					clearTimeout(timer);
+					var t = now();
+					var target = rehearsal || settings.target + nudge * 1000;
+					var left = target - t;
+					var seconds = Math.ceil(left / 1000);
+
+					if (left <= 0) {
+						setMode("party");
+						byId("label").textContent = "It's midnight in New York";
+						byId("time").textContent = "Happy New Year!";
+						byId("caption").textContent = "";
+						build(bricks.length);
+						if (!showing) startShow();
+						if (rehearsal && left < -20000) { backToReal(); return; }
+						timer = setTimeout(update, 1000);
+						return;
+					}
+
+					if (seconds <= LAST) {
+						setMode("final");
+						byId("label").textContent = "";
+						write(String(seconds));
+						byId("time").style.color = ["#E8483C", "#FFC83D", "#3D8BFF", "#3FBF6A"][seconds % 4];
+						pop();
+						build(EARLY + LAST + 1 - seconds);
+						byId("caption").textContent = "";
+					} else {
+						byId("time").style.color = "";
+						var days = Math.floor(seconds / 86400);
+						var h = Math.floor(seconds / 3600) % 24;
+						var m = Math.floor(seconds / 60) % 60;
+						if (seconds <= 60) {
+							setMode("minute");
+							write(String(seconds));
+						} else {
+							setMode(days || h > 9 ? "long" : "clock");
+							write((h || days ? h + ":" + twoDigits(m) : String(m)) + ":" + twoDigits(seconds % 60));
+						}
+						byId("label").textContent = days
+							? "The ball drops in " + days + (days === 1 ? " day and" : " days and")
+							: "until the ball drops";
+
+						// Bricks land evenly from the start of the party to the last ten seconds.
+						var early = target - LAST * 1000;
+						var step = (early - settings.start) / EARLY;
+						var done = rehearsal || t >= early ? EARLY : t < settings.start ? 0 : Math.min(EARLY, Math.floor((t - settings.start) / step) + 1);
+						build(done);
+						if (rehearsal) byId("caption").textContent = "Just a rehearsal";
+						else if (done === 0) byId("caption").textContent = "The first brick lands when the party starts";
+						else if (done < EARLY) {
+							var wait = Math.ceil((settings.start + done * step - t) / 1000);
+							byId("caption").textContent = "Next brick in " + Math.floor(wait / 60) + ":" + twoDigits(wait % 60);
+						} else byId("caption").textContent = "The last ten bricks land in the last ten seconds";
+					}
+
+					// Tonight's list
+					var upNext;
+					for (var i = 0; i < settings.tonight.length; i++) {
+						var at = settings.tonight[i].at;
+						if (at && at > t && !upNext) {
+							upNext = settings.tonight[i];
+							items[i].className = "coming";
+						} else {
+							items[i].className = at && at <= t ? "done" : "";
+						}
+					}
+					if (upNext) {
+						byId("next-what").textContent = upNext.what;
+						byId("next-in").textContent = duration(upNext.at - t);
+					}
+
+					timer = setTimeout(update, (left % 1000) || 1000);
+				}
+				function pop() {
+					var el = byId("time");
+					if (calm) return;
+					el.classList.remove("pop");
+					void el.offsetWidth; // restart the animation
+					el.classList.add("pop");
+				}
+
+				// --- Fireworks ---------------------------------------------------
+				var canvas = byId("sky");
+				var ctx = canvas.getContext("2d");
+				var showing = false;
+				var showStarted = 0;
+				var nextLaunch = 0;
+				var rockets = [];
+				var sparks = [];
+				var frame;
+				var COLORS = ["#FF6B5B", "#FFC83D", "#5FA2FF", "#5FE08B", "#FFFFFF", "#C9A2FF"];
+				function size() {
+					// Drawn at up to 1280 wide: smooth even on a slow TV.
+					var scale = Math.min(1, 1280 / window.innerWidth);
+					canvas.width = Math.round(window.innerWidth * scale);
+					canvas.height = Math.round(window.innerHeight * scale);
+				}
+				function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+				function burst(x, y, color) {
+					var count = 46;
+					var speed = canvas.height * (0.0042 + Math.random() * 0.003);
+					for (var i = 0; i < count; i++) {
+						var angle = (i / count) * Math.PI * 2;
+						var v = speed * (0.55 + Math.random() * 0.45);
+						sparks.push({ x: x, y: y, vx: Math.cos(angle) * v, vy: Math.sin(angle) * v, life: 1, fade: 0.010 + Math.random() * 0.008, color: color });
+					}
+				}
+				function startShow() {
+					showing = true;
+					size();
+					if (calm) {
+						// No motion: a still sky full of bursts.
+						for (var i = 0; i < 9; i++) {
+							var cx = Math.random() * canvas.width, cy = Math.random() * canvas.height * 0.6, r = canvas.height * (0.06 + Math.random() * 0.08);
+							ctx.strokeStyle = pick(COLORS); ctx.lineWidth = 3;
+							for (var k = 0; k < 14; k++) {
+								var a = (k / 14) * Math.PI * 2;
+								ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r * 0.3, cy + Math.sin(a) * r * 0.3);
+								ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.stroke();
+							}
+						}
+						return;
+					}
+					showStarted = ticks();
+					nextLaunch = 0;
+					frame = requestAnimationFrame(draw);
+				}
+				function stopShow() {
+					showing = false;
+					cancelAnimationFrame(frame);
+					rockets = []; sparks = [];
+					ctx.clearRect(0, 0, canvas.width, canvas.height);
+				}
+				function draw() {
+					if (!showing) return;
+					var t = ticks();
+					var w = canvas.width, h = canvas.height;
+					// Fade what's there instead of clearing it: that makes the trails.
+					ctx.globalAlpha = 1;
+					ctx.fillStyle = "rgba(14,26,59,0.22)";
+					ctx.fillRect(0, 0, w, h);
+					if (t >= nextLaunch) {
+						var busy = t - showStarted < 90000;
+						nextLaunch = t + (busy ? 260 + Math.random() * 520 : 1800 + Math.random() * 2600);
+						rockets.push({ x: w * (0.08 + Math.random() * 0.84), y: h, vy: -h * (0.013 + Math.random() * 0.005), top: h * (0.1 + Math.random() * 0.4), color: pick(COLORS) });
+					}
+					for (var i = rockets.length - 1; i >= 0; i--) {
+						var r = rockets[i];
+						r.y += r.vy;
+						ctx.fillStyle = "#FFE9B0";
+						ctx.fillRect(r.x - 1.5, r.y, 3, 9);
+						if (r.y <= r.top) { burst(r.x, r.y, r.color); rockets.splice(i, 1); }
+					}
+					for (var j = sparks.length - 1; j >= 0; j--) {
+						var s = sparks[j];
+						s.x += s.vx; s.y += s.vy;
+						s.vx *= 0.985; s.vy = s.vy * 0.985 + h * 0.00006;
+						s.life -= s.fade;
+						if (s.life <= 0) { sparks.splice(j, 1); continue; }
+						ctx.globalAlpha = Math.max(0, s.life);
+						ctx.fillStyle = s.color;
+						ctx.fillRect(s.x - 2, s.y - 2, 4, 4);
+					}
+					ctx.globalAlpha = 1;
+					frame = requestAnimationFrame(draw);
+				}
+				window.addEventListener("resize", size);
+				size();
+
+				// --- Controls ----------------------------------------------------
+				var hide;
+				function wakeControls() {
+					body.classList.add("awake");
+					clearTimeout(hide);
+					hide = setTimeout(function () { body.classList.remove("awake"); }, 4000);
+				}
+				["mousemove", "touchstart", "keydown", "focusin"].forEach(function (name) {
+					document.addEventListener(name, wakeControls);
+				});
+				byId("rehearse").addEventListener("click", function () { rehearse(15); });
+				var root = document.documentElement;
+				var goFull = root.requestFullscreen || root.webkitRequestFullscreen;
+				if (goFull) {
+					byId("full").addEventListener("click", function () {
+						if (document.fullscreenElement || document.webkitFullscreenElement) {
+							(document.exitFullscreen || document.webkitExitFullscreen).call(document);
+						} else goFull.call(root);
+					});
+				} else byId("full").style.display = "none";
+				var nudges = document.querySelectorAll("[data-nudge]");
+				for (var i = 0; i < nudges.length; i++) {
+					nudges[i].addEventListener("click", function () { setNudge(nudge + Number(this.getAttribute("data-nudge"))); });
+				}
+				document.addEventListener("keydown", function (event) {
+					// Leave the arrows alone while someone is moving between buttons.
+					if (document.activeElement && document.activeElement !== body) return;
+					var step = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: -5, ArrowUp: 5 }[event.key];
+					if (step) { event.preventDefault(); setNudge(nudge + step); }
+				});
+
+				// Ask the screen not to fall asleep (where the browser can).
+				function stayAwake() {
+					if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(function () {});
+				}
+				stayAwake();
+				document.addEventListener("visibilitychange", function () {
+					if (document.visibilityState === "visible") { stayAwake(); sync(); }
+				});
+
+				showNudge();
+				wakeControls(); // show them for a moment, so people know they exist
+				var test = /[?&]test=(\d+)/.exec(location.search);
+				if (test) rehearse(Math.min(600, Number(test[1])));
+				else update();
+			})();
+		</script>
+	</body>
+</html>
+
+<style>
+	/* Sizes are in vw and vh so it fills any screen. No newer CSS: old TVs. */
+	html,
+	body {
+		height: 100%;
+		margin: 0;
+		overflow: hidden;
+		background: #0e1a3b;
+		color: #ffffff;
+		font-family: "Nunito", system-ui, sans-serif;
+		font-weight: 700;
+		line-height: 1.25;
+	}
+	#sky,
+	.stars {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 100%;
+	}
+	.stars circle {
+		opacity: 0.7;
+	}
+	.stars circle:nth-child(4n) {
+		animation: twinkle 3s ease-in-out infinite;
+	}
+	.stars circle:nth-child(8n) {
+		animation-delay: -1.5s;
+	}
+	@keyframes twinkle {
+		50% {
+			opacity: 0.15;
+		}
+	}
+	#stage {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 100%;
+		max-width: none;
+		height: 100%;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		align-items: center;
+	}
+	p,
+	h1,
+	ol {
+		margin: 0;
+		padding: 0;
+	}
+	h1,
+	.time,
+	.next-what {
+		font-family: "Fredoka", "Nunito", system-ui, sans-serif;
+		font-weight: 700;
+		color: #ffffff;
+	}
+
+	.clock {
+		width: 60%;
+		padding-left: 3vw;
+		box-sizing: border-box;
+		text-align: center;
+	}
+	.label {
+		min-height: 1.3em;
+		font-size: 2.6vw;
+		color: #cbd5f0;
+	}
+	.time {
+		font-size: 15vw;
+		line-height: 1.05;
+	}
+	.time :global(.digit) {
+		display: inline-block;
+		width: 0.62em;
+		text-align: center;
+	}
+	.time :global(.colon) {
+		display: inline-block;
+		width: 0.3em;
+		text-align: center;
+	}
+	.bricks {
+		display: block;
+		width: 38vw;
+		margin: 3vh auto 2vh;
+		overflow: visible;
+	}
+	.brick {
+		opacity: 0;
+	}
+	.brick.in {
+		opacity: 1;
+		animation: land 0.7s ease-in both;
+	}
+	@keyframes land {
+		0% {
+			opacity: 0;
+			transform: translateY(-120px);
+		}
+		20% {
+			opacity: 1;
+		}
+		60% {
+			transform: translateY(0);
+		}
+		75% {
+			transform: translateY(-9px);
+		}
+		100% {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+	.caption {
+		min-height: 1.3em;
+		font-size: 1.9vw;
+		color: #cbd5f0;
+	}
+
+	.tonight {
+		width: 34%;
+		margin-left: 3vw;
+		padding-right: 2vw;
+		box-sizing: border-box;
+	}
+	h1 {
+		font-size: 2.5vw;
+		line-height: 1.15;
+		color: #ffc83d;
+	}
+	.next {
+		margin: 3vh 0;
+		padding: 2.4vh 1.8vw;
+		border-radius: 1.6vw;
+		background: #ffffff;
+		color: #0e1a3b;
+	}
+	.next p {
+		font-size: 1.5vw;
+	}
+	.next .next-what {
+		font-size: 2.6vw;
+		line-height: 1.15;
+		color: #0e1a3b;
+	}
+	ol {
+		list-style: none;
+		font-size: 1.8vw;
+	}
+	li {
+		display: flex;
+		padding: 0.9vh 0;
+		color: #cbd5f0;
+	}
+	.at {
+		width: 6.2vw;
+		flex: none;
+		color: #ffc83d;
+	}
+	.tonight :global(li.coming) {
+		color: #ffffff;
+	}
+	.tonight :global(li.done) {
+		opacity: 0.45;
+	}
+
+	/* The last minute, the last ten seconds, and the party */
+	[data-mode="long"] .time {
+		font-size: 12.5vw;
+	}
+	[data-mode="minute"] .time {
+		font-size: 24vw;
+		line-height: 0.95;
+	}
+	[data-mode="final"] .tonight,
+	[data-mode="party"] .tonight {
+		display: none;
+	}
+	[data-mode="final"] .clock,
+	[data-mode="party"] .clock {
+		width: 100%;
+		padding: 0;
+	}
+	[data-mode="final"] .time {
+		font-size: 60vh;
+		line-height: 0.9;
+	}
+	[data-mode="final"] .bricks {
+		width: auto;
+		height: 24vh;
+		margin: 1vh auto;
+	}
+	[data-mode="final"] .label,
+	[data-mode="final"] .caption {
+		display: none;
+	}
+	.time.pop {
+		animation: pop 0.45s ease-out;
+	}
+	@keyframes pop {
+		0% {
+			transform: scale(0.55);
+			opacity: 0.3;
+		}
+		60% {
+			transform: scale(1.08);
+			opacity: 1;
+		}
+		100% {
+			transform: scale(1);
+		}
+	}
+	[data-mode="party"] .time {
+		font-size: 11vw;
+		color: #ffc83d;
+	}
+	[data-mode="party"] .bricks {
+		width: 56vw;
+		margin-top: 5vh;
+	}
+	[data-mode="party"] .label {
+		color: #ffffff;
+	}
+
+	.controls {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 2.5vh;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 0.3s;
+	}
+	.awake .controls {
+		opacity: 1;
+		pointer-events: auto;
+	}
+	/* On its own: older browsers skip a rule with a selector they don't know. */
+	.controls:focus-within {
+		opacity: 1;
+		pointer-events: auto;
+	}
+	.controls button,
+	.controls a,
+	.nudge > span {
+		margin: 4px;
+		padding: 10px 16px;
+		border: 0;
+		border-radius: 10px;
+		background: #ffffff;
+		color: #0e1a3b;
+		font: inherit;
+		font-size: 17px;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.controls button:hover,
+	.controls a:hover,
+	.controls button:focus,
+	.controls a:focus {
+		background: #ffc83d;
+		outline: none;
+	}
+	.nudge {
+		display: flex;
+		align-items: center;
+		margin: 0 8px;
+	}
+	.nudge > span {
+		background: rgba(14, 26, 59, 0.85);
+		color: #ffffff;
+		cursor: default;
+	}
+
+	/* Phones and tablets held upright */
+	@media (orientation: portrait) {
+		#stage {
+			flex-direction: column;
+			justify-content: center;
+		}
+		.clock,
+		.tonight {
+			width: 100%;
+			margin: 0;
+			padding: 0 5vw;
+		}
+		.label {
+			font-size: 5.5vw;
+		}
+		.time {
+			font-size: 22vw;
+		}
+		[data-mode="long"] .time {
+			font-size: 18vw;
+		}
+		.bricks,
+		[data-mode="party"] .bricks {
+			width: 78vw;
+		}
+		[data-mode="final"] .time {
+			font-size: 90vw;
+		}
+		.caption {
+			font-size: 4.2vw;
+		}
+		.tonight {
+			margin-top: 4vh;
+		}
+		h1 {
+			font-size: 6vw;
+		}
+		.next {
+			margin: 1.5vh 0;
+			padding: 1.6vh 5vw;
+			border-radius: 4vw;
+		}
+		.next p {
+			font-size: 4vw;
+		}
+		.next .next-what {
+			font-size: 6vw;
+		}
+		ol {
+			font-size: 4.4vw;
+		}
+		li {
+			padding: 0.4vh 0;
+		}
+		.at {
+			width: 17vw;
+		}
+		.controls {
+			bottom: 0;
+			padding: 12px 8px 20px;
+			background: #0e1a3b;
+		}
+		.controls button,
+		.controls a,
+		.nudge > span {
+			padding: 9px 11px;
+			font-size: 15px;
+		}
+		.nudge {
+			flex-wrap: wrap;
+			justify-content: center;
+			margin: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.brick.in,
+		.stars circle:nth-child(4n) {
+			animation: none;
+		}
+	}
+</style>

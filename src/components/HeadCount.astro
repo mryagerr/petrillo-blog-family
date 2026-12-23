@@ -1,0 +1,57 @@
+---
+// "Who's in so far": live totals from the sign-up form, numbers only. Shows
+// nothing until enough households have signed up (see src/lib/signups.ts).
+import type { EventEntry } from "../lib/events";
+import { signUpRuntime } from "../lib/events";
+import { signUpTotals } from "../lib/signups";
+
+interface Props {
+	event: EventEntry;
+}
+
+const { event } = Astro.props;
+const totals = await signUpTotals(event.data.signUps, signUpRuntime(Astro.locals));
+---
+
+{
+	totals && (
+		<div class="count">
+			<p>Signed up so far</p>
+			<ul>
+				{totals.groups.map((g) => (
+					<li>
+						<strong>{g.people}</strong>{" "}
+						{g.name}
+					</li>
+				))}
+			</ul>
+		</div>
+	)
+}
+
+<style>
+	.count {
+		padding: 0.7rem 1rem 0.8rem;
+		border-radius: 14px;
+		background: #fbeee3;
+		line-height: 1.4;
+	}
+	p {
+		margin: 0;
+		font-size: 0.9rem;
+		font-weight: 700;
+		color: var(--accent-dark);
+	}
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.1rem 1.4rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	strong {
+		font-size: 1.35rem;
+		color: rgb(var(--black));
+	}
+</style>

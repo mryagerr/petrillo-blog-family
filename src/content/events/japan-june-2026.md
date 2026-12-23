@@ -12,15 +12,12 @@ details:
   - "Travelers: Michael, Brittany, and the two boys (ages 7 and 4)."
   - "Fully car-free — Shinkansen, local rail and metro, the Hakone Freepass, buses, and Yamato luggage forwarding between every leg."
   - "Route: Tokyo Bay → Hakone → Osaka → Tokyo, home via Haneda."
-gallery:
-  - { src: "/photos/japan-2026/tokyo-disney.jpg", alt: "Tokyo DisneySea" }
-  - { src: "/photos/japan-2026/hakone-onsen.jpg", alt: "Private in-room hot spring in Hakone" }
-  - { src: "/photos/japan-2026/lake-ashi.jpg", alt: "Lake Ashi pirate ship and Hakone Shrine" }
-  - { src: "/photos/japan-2026/osaka-dotonbori.jpg", alt: "Dotonbori at night" }
-  - { src: "/photos/japan-2026/fushimi-inari.jpg", alt: "Fushimi Inari torii gates at dawn" }
-  - { src: "/photos/japan-2026/teamlab.jpg", alt: "teamLab Borderless at Azabudai Hills" }
 recap: "19 nights, 4 legs, 3 theme parks, 2 day trips, 0 cars."
 albumUrl: "https://photos.app.goo.gl/oB9cfXrYWXXEif7cA"
+stats:
+  - { number: "19", label: "nights in Japan" }
+  - { number: "3", label: "theme parks" }
+  - { number: "0", label: "cars" }
 ---
 
 Nineteen nights in Japan for Michael, Brittany, and the two boys (7 and 4) —

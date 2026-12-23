@@ -1,0 +1,261 @@
+---
+// A sheet to print for New Year's Eve, at /kids-sheet/: eight questions for
+// every kid, the same ones each year. One Letter page, made for black and
+// white. Names, ages and answers are written on the paper only, so this page
+// can open for anyone.
+import BaseHead from "../components/BaseHead.astro";
+import { BRICK_H, BRICK_W, STUD_H, brickNumber } from "../lib/bricks";
+import { today } from "../lib/dates";
+import { KID_QUESTIONS } from "../lib/kid-questions";
+import "../styles/party.css";
+
+export const prerender = false;
+
+// The year that's ending. Someone filling it in a few days late still gets it.
+const now = today();
+const year = now.getUTCMonth() === 0 ? now.getUTCFullYear() - 1 : now.getUTCFullYear();
+const { bricks, width, height } = brickNumber(year);
+---
+
+<html lang="en">
+	<head>
+		<BaseHead
+			title={`My ${year}: a sheet for the kids`}
+			description="Eight questions, the same ones every New Year's Eve. Print one per kid."
+			image="/nye-2026-hero.svg"
+		/>
+	</head>
+	<body>
+		<header class="help">
+			<div>
+				<h1>A New Year's Eve tradition</h1>
+				<p>
+					Every kid answers the same eight questions each December 31. Print one per
+					kid. Little ones can draw, or tell a grown-up what to write.
+				</p>
+			</div>
+			<button type="button" onclick="print()">Print it</button>
+		</header>
+
+		<main class="sheet">
+			<div class="top">
+				<p class="my">My</p>
+				<svg viewBox={`-2 ${-STUD_H - 2} ${width + 4} ${height + STUD_H + 4}`} role="img" aria-label={String(year)}>
+					<g fill="#ffffff" stroke="#1b2333" stroke-width="2.4" stroke-linejoin="round">
+						{
+							bricks.map((b) => (
+								<g>
+									{b.topmost && (
+										<>
+											<rect x={b.x + 7} y={b.y - STUD_H} width="10" height={STUD_H + 2} rx="2" />
+											<rect x={b.x + BRICK_W - 17} y={b.y - STUD_H} width="10" height={STUD_H + 2} rx="2" />
+										</>
+									)}
+									<rect x={b.x} y={b.y} width={BRICK_W} height={BRICK_H} rx="3" />
+								</g>
+							))
+						}
+					</g>
+				</svg>
+				<div class="who">
+					<p><span>Name</span></p>
+					<p><span>Age</span></p>
+				</div>
+			</div>
+
+			<ol>
+				{
+					KID_QUESTIONS.map((q) => (
+						<li class={q.id}>
+							<p>{q.ask}</p>
+							{q.draw ? (
+								<div class="box" />
+							) : q.blanks ? (
+								<div class="blanks">
+									{q.blanks.map((label) => (
+										<span class="line">{label}</span>
+									))}
+								</div>
+							) : (
+								<div class="lines">
+									{Array.from({ length: q.id === "house-rule" ? 5 : 2 }, () => (
+										<span class="line" />
+									))}
+								</div>
+							)}
+						</li>
+					))
+				}
+			</ol>
+
+			<p class="keep">Color in the bricks. Then keep this: next New Year's Eve you'll answer the same questions again.</p>
+		</main>
+	</body>
+</html>
+
+<style>
+	/* The sheet is laid out in inches, so the screen shows what prints. */
+	html,
+	body {
+		margin: 0;
+		background: #e9edf5;
+		color: #1b2333;
+		font-family: "Nunito", system-ui, sans-serif;
+		font-weight: 700;
+	}
+	p,
+	h1,
+	ol {
+		margin: 0;
+		padding: 0;
+	}
+	.help {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem 2rem;
+		max-width: 8.5in;
+		box-sizing: border-box;
+		margin: 0 auto;
+		padding: 1.4rem 1.2rem;
+		font-weight: 500;
+	}
+	.help > div {
+		flex: 1 1 18rem;
+	}
+	.help h1 {
+		font-family: "Fredoka", "Nunito", system-ui, sans-serif;
+		font-size: 1.6rem;
+		color: #1b2333;
+	}
+	.help p {
+		font-size: 1.05rem;
+	}
+	.help button {
+		padding: 0.7em 1.6em;
+		border: 0;
+		border-radius: 999px;
+		background: #1b2333;
+		color: #ffffff;
+		font: inherit;
+		font-size: 1.1rem;
+		font-weight: 800;
+		cursor: pointer;
+	}
+	.sheet {
+		width: 8.5in;
+		height: 11in;
+		max-width: none;
+		box-sizing: border-box;
+		margin: 0 auto 2rem;
+		padding: 0.5in 0.6in 0.45in;
+		display: flex;
+		flex-direction: column;
+		background: #ffffff;
+	}
+	.top {
+		display: flex;
+		align-items: center;
+	}
+	.my {
+		font-family: "Fredoka", "Nunito", system-ui, sans-serif;
+		font-size: 0.85in;
+		line-height: 1;
+	}
+	.top svg {
+		width: 3.35in;
+		height: auto;
+		margin: 0 0.3in 0 0.2in;
+		flex: none;
+	}
+	.who {
+		flex: 1;
+	}
+	.who p,
+	.line {
+		display: block;
+		height: 0.4in;
+		box-sizing: border-box;
+		border-bottom: 1.5px solid #1b2333;
+		font-size: 0.17in;
+		line-height: 0.62in;
+		overflow: visible;
+	}
+	.who p + p {
+		width: 55%;
+		margin-top: 0.08in;
+	}
+	ol {
+		flex: 1;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		grid-template-rows: auto auto auto auto 1fr;
+		column-gap: 0.45in;
+		row-gap: 0.2in;
+		margin-top: 0.28in;
+		list-style: none;
+	}
+	li > p {
+		font-size: 0.2in;
+		line-height: 1.2;
+	}
+	.best-day,
+	.favorites {
+		grid-column: 1 / -1;
+	}
+	.blanks {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		column-gap: 0.3in;
+	}
+	.house-rule .line {
+		height: 0.52in;
+	}
+	.draw-you {
+		display: flex;
+		flex-direction: column;
+	}
+	.box {
+		flex: 1;
+		min-height: 2.4in;
+		margin-top: 0.1in;
+		border: 2px solid #1b2333;
+		border-radius: 0.14in;
+	}
+	.keep {
+		margin-top: 0.16in;
+		font-size: 0.14in;
+		font-weight: 500;
+		text-align: center;
+	}
+
+	/* On a phone the sheet is a preview: shrink it to fit. */
+	@media screen and (max-width: 8.7in) {
+		.sheet {
+			margin: 0;
+			zoom: var(--fit, 0.46);
+		}
+	}
+	@page {
+		size: letter portrait;
+		margin: 0;
+	}
+	@media print {
+		html,
+		body {
+			background: #ffffff;
+		}
+		.help {
+			display: none;
+		}
+		.sheet {
+			margin: 0;
+		}
+	}
+</style>
+
+<script>
+	import { fitSheet } from "../scripts/fit-sheet";
+	fitSheet();
+</script>

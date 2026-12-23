@@ -1,25 +1,22 @@
 import type { APIRoute } from "astro";
-import {
-	buildEventICS,
-	getPublishedEvents,
-	type EventEntry,
-} from "../../lib/events";
+import { buildEventICS } from "../../lib/calendar";
+import { eventPageUrl, getPublishedEvent } from "../../lib/events";
 
-// One .ics file per published event (drafts are skipped).
-export async function getStaticPaths() {
-	const events = await getPublishedEvents();
-	return events.map((event) => ({
-		params: { slug: event.id },
-		props: { event },
-	}));
-}
+// "Add to calendar" for one event. Made on each visit so it follows the same
+// rules as the event's page (see src/middleware.ts).
+export const prerender = false;
 
-export const GET: APIRoute = ({ props }) => {
-	const event = props.event as EventEntry;
-	return new Response(buildEventICS(event), {
+export const GET: APIRoute = async ({ params, url, locals }) => {
+	const event = await getPublishedEvent(params.slug);
+	if (!event) return new Response(null, { status: 404 });
+	const body = buildEventICS(event, {
+		pageUrl: () => eventPageUrl(event, url.origin),
+		unlocked: locals.unlocked,
+	});
+	return new Response(body, {
 		headers: {
 			"Content-Type": "text/calendar; charset=utf-8",
-			"Content-Disposition": `attachment; filename="${event.id}.ics"`,
+			"Content-Disposition": `inline; filename="${event.id}.ics"`,
 		},
 	});
 };

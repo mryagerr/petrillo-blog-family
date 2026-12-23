@@ -1,0 +1,54 @@
+---
+// "Add to calendar" for the invitations. Takes its color from the page.
+import type { EventEntry } from "../lib/events";
+import { eventPageUrl, hasDate } from "../lib/events";
+import { googleCalendarUrl } from "../lib/calendar";
+
+interface Props {
+	event: EventEntry;
+}
+
+const { event } = Astro.props;
+const google = hasDate(event)
+	? googleCalendarUrl(event, {
+			pageUrl: () => eventPageUrl(event, Astro.url.origin),
+			unlocked: Astro.locals.unlocked,
+		})
+	: undefined;
+---
+
+{
+	google && (
+		<p class="cal">
+			<span>Add to calendar:</span>
+			<a href={`/events/${event.id}.ics`}>iPhone or Outlook</a>
+			<a href={google} target="_blank" rel="noopener">
+				Google
+			</a>
+		</p>
+	)
+}
+
+<style>
+	.cal {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.3rem 1rem;
+		margin: 0;
+		font-size: 0.95rem;
+		font-weight: 700;
+	}
+	a {
+		padding: 0.4em 0;
+		color: inherit;
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.25em;
+	}
+	a:hover {
+		color: inherit;
+		text-decoration-thickness: 3px;
+	}
+</style>

@@ -1,64 +1,37 @@
 ---
-import {
-	RSVP_INSTRUCTION,
-	PRIVACY_NOTE,
-	ORGANIZER_NAME,
-	CONTACT_URL,
-} from "../consts";
+import { CONTACT_URL, ORGANIZER_NAME, SITE_TIMEZONE, SITE_TITLE } from "../consts";
 
-const today = new Date();
+const year = new Intl.DateTimeFormat("en-US", {
+	year: "numeric",
+	timeZone: SITE_TIMEZONE,
+}).format(new Date());
 ---
 
-<footer>
-	<div class="info-strip">
-		<p class="info-item">
-			<span aria-hidden="true">✉️</span>
-			<span><strong>How to RSVP:</strong> {RSVP_INSTRUCTION}</span>
-		</p>
-		<p class="info-item">
-			<span aria-hidden="true">🔒</span>
-			<span><strong>A note on privacy:</strong> {PRIVACY_NOTE}</span>
-		</p>
-		<p class="info-item">
-			<span aria-hidden="true">💬</span>
-			<span>
-				Questions? <a href={CONTACT_URL}>Contact {ORGANIZER_NAME}</a>.
-			</span>
-		</p>
-	</div>
-	<p class="copyright">&copy; {today.getFullYear()} The Petrillo Family</p>
+<footer class="no-print">
+	<p>
+		<span aria-hidden="true">💬</span> Questions?
+		<a href={CONTACT_URL}>Ask {ORGANIZER_NAME}</a>
+	</p>
+	<p class="copyright">&copy; {year} {SITE_TITLE}</p>
 </footer>
 
 <style>
 	footer {
-		padding: 2.5rem 1.5rem 3rem;
+		padding: 1.75rem 1.5rem 2rem;
 		background: linear-gradient(var(--gray-gradient)) no-repeat;
 		color: rgb(var(--gray-dark));
+		text-align: center;
 	}
-	.info-strip {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 1.5rem;
-		max-width: 1040px;
-		margin: 0 auto;
-	}
-	.info-item {
-		display: flex;
-		gap: 0.6rem;
+	p {
 		margin: 0;
 		font-size: 0.95rem;
-		line-height: 1.5;
+	}
+	a {
+		color: var(--accent-dark);
+		font-weight: 700;
 	}
 	.copyright {
-		margin: 2rem 0 0;
-		text-align: center;
+		margin-top: 0.35rem;
 		font-size: 0.85rem;
-		color: rgb(var(--gray));
-	}
-	@media (max-width: 720px) {
-		.info-strip {
-			grid-template-columns: 1fr;
-			gap: 1rem;
-		}
 	}
 </style>

@@ -80,16 +80,47 @@ b {
 	font-weight: 700;
 }
 a {
-	color: var(--accent);
+	color: var(--accent-dark);
 }
 a:hover {
 	color: var(--accent);
 }
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible {
+	outline: 3px solid var(--accent);
+	outline-offset: 2px;
+}
 p {
 	margin-bottom: 1em;
 }
+
+/* Event write-ups */
+.prose {
+	line-height: 1.6;
+}
 .prose p {
-	margin-bottom: 2em;
+	margin: 0 0 1.2em;
+}
+.prose h2 {
+	margin: 2rem 0 0.7rem;
+	font-size: 1.6rem;
+}
+.prose ul,
+.prose ol {
+	margin: 0 0 1.2em;
+	padding-left: 1.3em;
+}
+.prose li + li {
+	margin-top: 0.35em;
+}
+.prose > :first-child {
+	margin-top: 0;
+}
+.prose > :last-child {
+	margin-bottom: 0;
 }
 textarea {
 	width: 100%;
@@ -126,6 +157,8 @@ table {
 }
 .prose figure img {
 	display: block;
+	width: auto;
+	max-height: 26rem;
 	border-radius: 12px;
 }
 .prose figcaption {
@@ -143,12 +176,10 @@ table {
 	box-shadow: 0 0 0 1px rgb(var(--gray-light));
 }
 .prose thead th {
-	background: var(--accent);
-	color: rgb(var(--cream));
+	background: var(--accent-dark);
+	color: white;
 	text-align: left;
-	font-size: 0.75rem;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
+	font-size: 0.85rem;
 	padding: 0.55em 0.9em;
 }
 .prose tbody td {
@@ -161,8 +192,77 @@ table {
 }
 .prose tbody td:first-child {
 	font-weight: 700;
-	white-space: nowrap;
 	color: rgb(var(--gray-dark));
+}
+
+/* Tap-to-open days and topics (see src/lib/fold-sections.mjs) */
+.fold {
+	margin: 0 0 0.6rem;
+	border-radius: 14px;
+	background: white;
+	box-shadow: 0 0 0 1px rgb(var(--gray-light));
+	scroll-margin-top: 0.75rem;
+}
+.fold-day + .fold-topic {
+	margin-top: 2rem;
+}
+.fold > summary {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: center;
+	gap: 0 0.75rem;
+	padding: 0.75rem 1rem;
+	border-radius: 14px;
+	cursor: pointer;
+	list-style: none;
+}
+.fold > summary::-webkit-details-marker {
+	display: none;
+}
+.fold > summary::after {
+	content: "";
+	grid-column: 2;
+	grid-row: 1 / span 2;
+	width: 0.6em;
+	height: 0.6em;
+	margin-right: 0.2em;
+	border: solid var(--accent-dark);
+	border-width: 0 3px 3px 0;
+	border-radius: 1px;
+	transform: translateY(-25%) rotate(45deg);
+	transition: transform 0.15s ease;
+}
+.fold[open] > summary::after {
+	transform: translateY(15%) rotate(225deg);
+}
+.fold > summary:hover {
+	background: #fbeee3;
+}
+.prose .fold > summary :is(h2, h4) {
+	display: block;
+	margin: 0;
+	padding: 0;
+	border-radius: 0;
+	background: none;
+	font-size: 1.1rem;
+	letter-spacing: 0;
+}
+.fold-hint {
+	grid-column: 1;
+	font-size: 0.92rem;
+	line-height: 1.4;
+}
+.fold[open] .fold-hint {
+	display: none;
+}
+.fold-body {
+	padding: 0.2rem 1rem 1rem;
+}
+.fold-body > :first-child {
+	margin-top: 0;
+}
+.fold-body > :last-child {
+	margin-bottom: 0;
 }
 img {
 	max-width: 100%;
@@ -182,10 +282,13 @@ pre > code {
 	all: unset;
 }
 blockquote {
-	border-left: 4px solid var(--accent);
-	padding: 0 0 0 20px;
-	margin: 0px;
-	font-size: 1.333em;
+	margin: 0 0 1.2em;
+	padding: 0.8rem 1.1rem;
+	border-radius: 14px;
+	background: #fbeee3;
+}
+blockquote > :last-child {
+	margin-bottom: 0;
 }
 hr {
 	border: none;
@@ -197,6 +300,26 @@ hr {
 	}
 	main {
 		padding: 1em;
+	}
+}
+
+/* On paper: no buttons or menus, and no boxes split across pages */
+@media print {
+	.no-print,
+	body > header {
+		display: none !important;
+	}
+	body {
+		background: white;
+		font-size: 11pt;
+	}
+	.fold {
+		box-shadow: none;
+		border-top: 1px solid #ccc;
+		border-radius: 0;
+	}
+	.fold > summary::after {
+		display: none;
 	}
 }
 

@@ -15,6 +15,9 @@ details:
   - "Kid-friendly summer party with water balloons and a splash zone — come ready to get wet!"
   - "Bring a swimsuit, towel, and a dry change of clothes for the kids."
   - "Sun protection recommended — hats and sunscreen."
+recap: "Water balloons, a splash zone and cake in the backyard."
+stats:
+  - { number: "5", label: "candles for Joshua" }
 ---
 
 ## Joshua is turning 5!

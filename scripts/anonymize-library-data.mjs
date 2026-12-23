@@ -14,6 +14,9 @@
 //                ordered by date added, so their order says nothing about
 //                which server they came from.
 //
+// To update the site, run scripts/refresh-library.mjs instead: it uses this
+// script and checks the result before anything is replaced.
+//
 // Usage (Node ≥ 22, no dependencies):
 //   node scripts/anonymize-library-data.mjs <input-dir> [output-dir]
 // <input-dir> holds the exporter's index.json + titles.json. output-dir
@@ -144,7 +147,8 @@ for (const s of index.servers ?? []) {
 }
 for (const [file, text] of [["index.json", indexOut], ["titles.json", titlesOut]]) {
 	for (const f of forbidden) {
-		if (text.includes(f)) throw new Error(`${file} would still contain ${f}`);
+		// Don't repeat what it found: this can end up in a log.
+		if (text.includes(f)) throw new Error(`${file} would still say which server has a title.`);
 	}
 }
 

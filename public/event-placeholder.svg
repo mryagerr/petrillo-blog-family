@@ -1,4 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-label="Warm desert canyon scene">
+  <style>
+    /* Animation (plays wherever the picture shows; the still frame is the drawing below). */
+    .sun { transform-box: fill-box; transform-origin: center; animation: sun 6s ease-in-out infinite; }
+    @keyframes sun { 50% { transform: translateY(-12px) scale(1.06); opacity: 1; } }
+    /* People who turn off motion on their device see the still picture. */
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#fbe6c9"/>
@@ -19,7 +26,7 @@
     </linearGradient>
   </defs>
   <rect width="1200" height="600" fill="url(#sky)"/>
-  <circle cx="880" cy="180" r="80" fill="#fff3df" opacity="0.9"/>
+  <circle class="sun" cx="880" cy="180" r="80" fill="#fff3df" opacity="0.9"/>
   <!-- far mesas -->
   <path d="M0 420 L160 360 L160 300 L320 300 L320 360 L520 340 L700 380 L900 330 L1050 360 L1200 340 L1200 600 L0 600 Z" fill="url(#mesaBack)"/>
   <!-- mid mesas -->

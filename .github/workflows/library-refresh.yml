@@ -1,0 +1,85 @@
+# Updates the Movie Library every Sunday, with nothing for anyone to do.
+#
+# A computer at home pushes its raw export to the plex-catalog-data branch. The
+# raw export names the servers, so it must never reach main. This job reads it
+# into a folder outside the repository, takes the names out, checks that none
+# are left (scripts/refresh-library.mjs), and commits only the cleaned list.
+#
+# If anything looks wrong it stops, the site keeps the list it has, and GitHub
+# emails you. To run it by hand: Actions → Update the Movie Library → Run workflow.
+name: Update the Movie Library
+
+on:
+  push:
+    branches: [plex-catalog-data]
+  schedule:
+    # Sundays, a couple of hours after the export, in case the push was missed.
+    - cron: "23 17 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: movie-library
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  EXPORT_BRANCH: plex-catalog-data
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Always main: its scripts do the checking, whatever the branch holds.
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Read the raw export into a folder outside the repository
+        id: export
+        run: |
+          if ! git ls-remote --exit-code --heads origin "$EXPORT_BRANCH" > /dev/null; then
+            echo "There's no export to read."
+            exit 0
+          fi
+          git fetch --quiet --depth=1 origin "$EXPORT_BRANCH"
+          mkdir "$RUNNER_TEMP/export"
+          for file in index titles; do
+            git show "FETCH_HEAD:public/data/plex/$file.json" > "$RUNNER_TEMP/export/$file.json"
+          done
+          echo "found=yes" >> "$GITHUB_OUTPUT"
+
+      - name: Take the server names out, and check
+        if: steps.export.outputs.found
+        run: node scripts/refresh-library.mjs "$RUNNER_TEMP/export"
+
+      - name: Publish the cleaned list
+        if: steps.export.outputs.found
+        run: |
+          git add public/data/library
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "Update the Movie Library"
+          git push --quiet origin HEAD:main
+
+      # The raw export's own pull request must never be merged.
+      - name: Close the raw export's pull request
+        if: steps.export.outputs.found
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for number in $(gh pr list --head "$EXPORT_BRANCH" --state open --json number --jq '.[].number'); do
+            gh pr close "$number"
+          done

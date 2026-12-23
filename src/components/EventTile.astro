@@ -1,0 +1,62 @@
+---
+// A past event as a small picture. Its first real photo if there is one,
+// otherwise its drawing.
+import type { EventEntry } from "../lib/events";
+import { eventLink } from "../lib/events";
+import { monthYear } from "../lib/dates";
+import { photosFor } from "../lib/photos";
+import { thumbnail } from "../lib/pngs";
+
+interface Props {
+	event: EventEntry;
+}
+
+const { event } = Astro.props;
+const { title, heroImage, eventDate, endDate } = event.data;
+const photo = photosFor(event.id, Astro.locals.unlocked)[0];
+const picture = photo?.thumb ?? (heroImage && thumbnail(heroImage));
+const last = endDate ?? eventDate;
+---
+
+<a class="tile" href={eventLink(event)}>
+	{picture ? <img src={picture} alt="" width="240" height="160" loading="lazy" /> : <span class="blank" aria-hidden="true">🎈</span>}
+	<strong>{title}</strong>
+	{last && <span>{monthYear(last)}</span>}
+</a>
+
+<style>
+	.tile {
+		display: flex;
+		flex-direction: column;
+		color: rgb(var(--gray-dark));
+		font-size: 0.88rem;
+		line-height: 1.35;
+		text-decoration: none;
+	}
+	img,
+	.blank {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 3 / 2;
+		margin-bottom: 0.45rem;
+		object-fit: cover;
+		border-radius: 14px;
+	}
+	.blank {
+		display: grid;
+		place-items: center;
+		background: rgb(var(--gray-light));
+		font-size: 2rem;
+	}
+	strong {
+		font-size: 0.98rem;
+		line-height: 1.25;
+		color: rgb(var(--black));
+	}
+	.tile:hover strong {
+		color: var(--accent-dark);
+	}
+	.tile:hover img {
+		box-shadow: 0 0 0 3px var(--accent);
+	}
+</style>

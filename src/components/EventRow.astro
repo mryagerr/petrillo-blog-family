@@ -1,0 +1,81 @@
+---
+// One upcoming event in a list: small picture, name, date.
+import type { EventEntry } from "../lib/events";
+import { eventLink } from "../lib/events";
+import { deadline, shortTimes, shortWhen, today } from "../lib/dates";
+import { thumbnail } from "../lib/pngs";
+
+interface Props {
+	event: EventEntry;
+}
+
+const { event } = Astro.props;
+const { title, heroImage, eventDate, endDate, startTime, endTime, rsvpBy, rsvpLabel, locationName, locationPrivate } =
+	event.data;
+const thisYear = today().getUTCFullYear();
+const when = [
+	shortWhen(event.data, !!eventDate && eventDate.getUTCFullYear() !== thisYear),
+	!endDate && shortTimes(startTime, endTime),
+]
+	.filter(Boolean)
+	.join(" · ");
+const due = deadline(rsvpBy, /sign.?up/i.test(rsvpLabel ?? "") ? "sign up" : "RSVP");
+---
+
+<a class="row" href={eventLink(event)}>
+	{heroImage && <img src={thumbnail(heroImage)} alt="" width="96" height="72" loading="lazy" />}
+	<span class="text">
+		<strong>{title}</strong>
+		<span>{when}</span>
+		{locationName && !locationPrivate && <span>{locationName}</span>}
+		{due && <span class="due">{due.text}</span>}
+	</span>
+	<span class="go" aria-hidden="true">›</span>
+</a>
+
+<style>
+	.row {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		padding: 0.7rem;
+		border-radius: 16px;
+		background: white;
+		box-shadow: 0 0 0 1px rgb(var(--gray-light));
+		color: rgb(var(--gray-dark));
+		text-decoration: none;
+	}
+	.row:hover {
+		box-shadow: 0 0 0 2px var(--accent);
+		color: rgb(var(--gray-dark));
+	}
+	img {
+		flex: none;
+		width: 96px;
+		height: 72px;
+		object-fit: cover;
+		border-radius: 10px;
+	}
+	.text {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		font-size: 0.92rem;
+		line-height: 1.4;
+	}
+	strong {
+		font-size: 1.05rem;
+		line-height: 1.25;
+		color: rgb(var(--black));
+	}
+	.due {
+		color: var(--accent-dark);
+		font-weight: 700;
+	}
+	.go {
+		font-size: 1.6rem;
+		line-height: 1;
+		color: var(--accent-dark);
+	}
+</style>

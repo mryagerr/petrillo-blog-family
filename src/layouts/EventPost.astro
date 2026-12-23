@@ -1,252 +1,422 @@
 ---
-import type { EventEntry } from "../lib/events";
 import BaseHead from "../components/BaseHead.astro";
-import Header from "../components/Header.astro";
-import Footer from "../components/Footer.astro";
-import TypeTag from "../components/TypeTag.astro";
-import EventWhen from "../components/EventWhen.astro";
-import EventLocation from "../components/EventLocation.astro";
 import CalendarButtons from "../components/CalendarButtons.astro";
-import RsvpButton from "../components/RsvpButton.astro";
 import Countdown from "../components/Countdown.astro";
-import { mayRevealGallery, hasDate } from "../lib/events";
+import EventLocation from "../components/EventLocation.astro";
+import EventWhen from "../components/EventWhen.astro";
+import Footer from "../components/Footer.astro";
+import HeadCount from "../components/HeadCount.astro";
+import Header from "../components/Header.astro";
+import HeroImage from "../components/HeroImage.astro";
+import PhotoStrip from "../components/PhotoStrip.astro";
+import RsvpButton from "../components/RsvpButton.astro";
+import ShareButton from "../components/ShareButton.astro";
+import TypeTag from "../components/TypeTag.astro";
+import { SITE_TITLE } from "../consts";
+import type { EventEntry } from "../lib/events";
+import { mayRevealAlbum, statusOf } from "../lib/events";
 
 interface Props {
 	event: EventEntry;
-	isPast: boolean;
 }
 
-const { event, isPast } = Astro.props;
-const { title, description, heroImage, host, details, gallery, recap, albumUrl, inviteUrl } =
-	event.data;
-const showGallery = mayRevealGallery() && gallery.length > 0;
-const showCountdown = !isPast && hasDate(event);
+const { event } = Astro.props;
+const {
+	title,
+	type,
+	description,
+	heroImage,
+	heroAnimation,
+	host,
+	details,
+	recap,
+	albumUrl,
+	inviteUrl,
+	hostLinks,
+	potluck,
+	potluckNeeded,
+	foldSections,
+} = event.data;
+const { unlocked, wholeSite } = Astro.locals;
+const status = statusOf(event);
+const isPast = status === "past";
+const courses = Object.entries(potluck ?? {}).filter(([, dishes]) => dishes.length > 0);
 ---
 
+<!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={`${title} · The Petrillo Family`} description={description} image={heroImage} />
+		<BaseHead title={`${title} · ${SITE_TITLE}`} description={description} image={heroImage} />
 	</head>
 	<body>
 		<Header />
 		<main>
 			<article>
-				{heroImage && (
-					<div class="hero">
-						<img src={heroImage} alt="" />
-					</div>
-				)}
-				<div class="event-head">
-					<TypeTag type={event.data.type} />
-					<h1>{title}</h1>
-					<div class="facts">
-						<EventWhen event={event} />
-						<EventLocation event={event} />
-						{host && <p class="host">Hosted by {host}</p>}
-					</div>
-
-					{!isPast && (
-						<div class="actions">
-							<RsvpButton event={event} />
-							<CalendarButtons event={event} />
+				{
+					heroImage && (
+						<div class="hero">
+							<HeroImage src={heroImage} animation={heroAnimation} />
 						</div>
-					)}
-					{isPast && recap && <p class="recap">“{recap}”</p>}
+					)
+				}
+				<div class="head">
+					<TypeTag type={type} />
+					<h1>{title}</h1>
+					<EventWhen event={event} />
+					<EventLocation event={event} />
+					{host && <p class="host">Hosted by {host}</p>}
+					{isPast && recap && <p class="recap">{recap}</p>}
+				</div>
 
-					{inviteUrl && (
-						<div class="album no-print">
-							<a class="album-btn" href={inviteUrl}>
+				{
+					!isPast && (
+						<div class="actions">
+							{status !== "now" && <RsvpButton event={event} />}
+							<HeadCount event={event} />
+							{status !== "now" && <CalendarButtons event={event} />}
+						</div>
+					)
+				}
+
+				<div class="links no-print">
+					{
+						albumUrl && mayRevealAlbum(unlocked) && (
+							<a class="button solid" href={albumUrl} target="_blank" rel="noopener">
+								<span aria-hidden="true">📸</span> See all the photos
+							</a>
+						)
+					}
+					{
+						inviteUrl && !isPast && (
+							<a class="button" href={inviteUrl}>
 								<span aria-hidden="true">💌</span> See the invitation
 							</a>
-						</div>
-					)}
-
-					{albumUrl && (
-						<div class="album no-print">
-							<a class="album-btn" href={albumUrl} target="_blank" rel="noopener">
-								<span aria-hidden="true">📸</span> Trip Memories
-							</a>
-							<span class="album-note">See all the photos from the trip.</span>
-						</div>
-					)}
+						)
+					}
+					<ShareButton title={title} />
 				</div>
 
-				{showCountdown && (
-					<Countdown event={event} eyebrow="Counting down" showTitle={false} />
-				)}
+				{
+					unlocked && !isPast && hostLinks.length > 0 && (
+						<nav class="hosting no-print" aria-label="For the hosts">
+							<p>For the hosts</p>
+							<ul>
+								{hostLinks.map((link) => (
+									<li>
+										<a href={link.url}>{link.label}</a>
+									</li>
+								))}
+							</ul>
+						</nav>
+					)
+				}
 
-				{details.length > 0 && (
-					<section class="know">
-						<h2>What to know</h2>
-						<ul>
-							{details.map((d) => <li>{d}</li>)}
-						</ul>
-					</section>
-				)}
+				<PhotoStrip eventId={event.id} />
 
-				<div class="prose">
+				{status === "upcoming" && !foldSections && <Countdown event={event} />}
+
+				{
+					!isPast && details.length > 0 && !foldSections && (
+						<section class="know">
+							<h2>What to know</h2>
+							<ul>
+								{details.map((d) => (
+									<li>{d}</li>
+								))}
+							</ul>
+						</section>
+					)
+				}
+
+				<div class="prose" data-folds={foldSections ? "" : undefined}>
+					{
+						!isPast && details.length > 0 && foldSections && (
+							<details class="fold fold-topic">
+								<summary>
+									<h2>What to know</h2>
+								</summary>
+								<div class="fold-body">
+									<ul>
+										{details.map((d) => (
+											<li>{d}</li>
+										))}
+									</ul>
+								</div>
+							</details>
+						)
+					}
 					<slot />
+					{
+						foldSections && (
+							<button type="button" class="button open-all no-print" data-open-all hidden>
+								Open everything
+							</button>
+						)
+					}
 				</div>
 
-				{showGallery && (
-					<section class="gallery-section">
-						<h2>Photos</h2>
-						<div class="gallery">
-							{gallery.map((photo) => (
-								<img src={photo.src} alt={photo.alt} loading="lazy" />
-							))}
-						</div>
-					</section>
-				)}
+				{
+					courses.length > 0 && (
+						<section class="potluck">
+							<h2>{isPast ? "On the potluck table" : "On the potluck table so far"}</h2>
+							<dl>
+								{courses.map(([course, dishes]) => (
+									<div>
+										<dt>{course}</dt>
+										<dd>{dishes.join(", ")}</dd>
+									</div>
+								))}
+							</dl>
+							{!isPast && potluckNeeded && (
+								<p>
+									<strong>Still could use:</strong> {potluckNeeded}.
+								</p>
+							)}
+						</section>
+					)
+				}
 
-				<p class="back no-print"><a href="/">← Back to all events</a></p>
+				<div class="end no-print">
+					{wholeSite && <a class="back" href="/">← Everything else</a>}
+					<button class="button" type="button" data-print>
+						<span aria-hidden="true">🖨️</span> Print
+					</button>
+				</div>
 			</article>
-			<button class="print-btn no-print" type="button" onclick="window.print()">
-				🖨️ Print this event
-			</button>
 		</main>
 		<Footer />
 	</body>
 </html>
 
+<script>
+	document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
+
+	// Tap-to-open sections (events with `foldSections: true`).
+	const folds = [...document.querySelectorAll<HTMLDetailsElement>("[data-folds] details")];
+
+	// A link to something inside a closed section opens it first.
+	const openTarget = () => {
+		const id = decodeURIComponent(location.hash.slice(1));
+		const target = id ? document.getElementById(id) : null;
+		if (!target) return;
+		for (let el = target.closest("details"); el; el = el.parentElement?.closest("details") ?? null) {
+			el.open = true;
+		}
+		(target.closest("summary")?.parentElement ?? target).scrollIntoView();
+	};
+	if (folds.length > 0) {
+		window.addEventListener("hashchange", openTarget);
+		// Tapping the same link twice doesn't change the address, so catch taps too.
+		document.addEventListener("click", (event) => {
+			const link = event.target instanceof Element ? event.target.closest("a") : null;
+			if (link?.hash && link.pathname === location.pathname && link.hash === location.hash) openTarget();
+		});
+		openTarget();
+
+		const all = document.querySelector<HTMLButtonElement>("[data-open-all]");
+		if (all) {
+			const label = () => {
+				all.textContent = folds.every((f) => f.open) ? "Close everything" : "Open everything";
+			};
+			// It belongs right under the itinerary's heading, above the first day.
+			const heading = [...document.querySelectorAll("[data-folds] h2")].find((h) => !h.closest("details"));
+			heading?.insertAdjacentElement("afterend", all);
+			all.hidden = false;
+			all.addEventListener("click", () => {
+				const open = !folds.every((f) => f.open);
+				for (const f of folds) f.open = open;
+				label();
+			});
+			for (const f of folds) f.addEventListener("toggle", label);
+		}
+
+		// Paper can't be tapped: print everything, then put it back.
+		let closed: HTMLDetailsElement[] = [];
+		window.addEventListener("beforeprint", () => {
+			// Some browsers announce printing twice; remember the first time.
+			if (closed.length === 0) closed = folds.filter((f) => !f.open);
+			for (const f of closed) f.open = true;
+		});
+		window.addEventListener("afterprint", () => {
+			for (const f of closed) f.open = false;
+			closed = [];
+		});
+	}
+</script>
+
 <style>
 	main {
-		width: 760px;
+		width: 720px;
+		box-sizing: border-box;
 	}
-	.hero img {
-		display: block;
-		width: 100%;
-		max-height: 420px;
-		object-fit: cover;
-		border-radius: 16px;
-		box-shadow: var(--box-shadow);
-	}
-	.event-head {
-		margin: 2rem 0;
-	}
-	.event-head h1 {
-		margin: 0.6rem 0 1rem;
-	}
-	.facts {
+	article {
 		display: flex;
 		flex-direction: column;
-		gap: 0.5rem;
-		font-size: 1.1rem;
-		margin-bottom: 1.5rem;
+		gap: 1.4rem;
+	}
+	.hero :global(img) {
+		display: block;
+		width: 100%;
+		aspect-ratio: 2 / 1;
+		object-fit: cover;
+		border-radius: 18px;
+	}
+	.head {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.4rem;
+		line-height: 1.5;
+	}
+	h1 {
+		margin: 0.2rem 0 0.3rem;
+		font-size: clamp(1.9rem, 7vw, 2.6rem);
+		line-height: 1.12;
 	}
 	.host {
 		margin: 0;
-		color: rgb(var(--gray));
-		font-style: italic;
+	}
+	.recap {
+		margin: 0.4rem 0 0;
+		font-size: 1.15rem;
+		font-weight: 700;
+		color: var(--accent-dark);
 	}
 	.actions {
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
-		padding: 1.25rem 0;
-		border-top: 1px solid rgb(var(--gray-light));
-		border-bottom: 1px solid rgb(var(--gray-light));
+		gap: 0.9rem;
 	}
-	.recap {
-		padding-left: 1rem;
-		border-left: 3px solid var(--accent);
-		font-style: italic;
-		font-size: 1.2rem;
+	/* Nothing to RSVP to while it's happening: don't leave a gap. */
+	.actions:not(:has(> *)) {
+		display: none;
 	}
-	.album {
+	.links {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.6rem;
-		margin-top: 1.25rem;
 	}
-	.album-btn {
+	.button {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.35em;
+		gap: 0.4em;
 		padding: 0.5em 1.1em;
-		border-radius: 10px;
-		background: var(--accent);
-		color: white;
-		font-weight: 700;
-		text-decoration: none;
-		transition: 0.15s ease;
-	}
-	.album-btn:hover {
-		background: var(--accent-dark);
-		color: white;
-	}
-	.album-note {
-		color: rgb(var(--gray-dark));
-	}
-	.know {
-		margin: 2rem 0;
-		padding: 1.25rem 1.5rem;
-		background: rgba(var(--gray-light), 45%);
-		border-radius: 14px;
-	}
-	.know h2 {
-		margin-top: 0;
-		font-size: 1.5rem;
-	}
-	.know ul {
-		margin: 0;
-		padding-left: 1.2rem;
-	}
-	.know li {
-		margin-bottom: 0.4rem;
-	}
-	.prose {
-		color: rgb(var(--gray-dark));
-	}
-	.gallery-section {
-		margin: 2.5rem 0;
-	}
-	.gallery {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-		gap: 0.75rem;
-	}
-	.gallery img {
-		width: 100%;
-		aspect-ratio: 1 / 1;
-		object-fit: cover;
-		border-radius: 12px;
-	}
-	.back {
-		margin-top: 2.5rem;
-		font-weight: 700;
-	}
-	.print-btn {
-		display: block;
-		margin: 1rem auto 0;
-		padding: 0.5em 1.2em;
 		border-radius: 10px;
 		border: 2px solid rgb(var(--gray-light));
 		background: white;
 		color: rgb(var(--gray-dark));
-		font-weight: 700;
-		font-family: inherit;
+		font: inherit;
 		font-size: 0.95rem;
+		font-weight: 700;
+		text-decoration: none;
 		cursor: pointer;
 	}
-	.print-btn:hover {
+	.button:hover {
 		border-color: var(--accent);
-		color: var(--accent);
+		color: var(--accent-dark);
+	}
+	.button.solid {
+		border-color: var(--accent-dark);
+		background: var(--accent-dark);
+		color: white;
+	}
+	.button.solid:hover {
+		border-color: var(--accent);
+		background: var(--accent);
+	}
+	.hosting {
+		padding: 0.8rem 1rem 0.9rem;
+		border: 2px dashed rgb(var(--gray-light));
+		border-radius: 14px;
+		font-size: 0.95rem;
+	}
+	.hosting p {
+		margin: 0 0 0.3rem;
+		font-weight: 700;
+		color: rgb(var(--black));
+	}
+	.hosting ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.2rem 1.2rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.hosting a {
+		color: var(--accent-dark);
+		font-weight: 700;
+	}
+	.know,
+	.potluck {
+		padding: 1rem 1.2rem;
+		border-radius: 14px;
+		background: rgba(var(--gray-light), 45%);
+	}
+	.know h2,
+	.potluck h2 {
+		margin: 0 0 0.5rem;
+		font-size: 1.25rem;
+	}
+	.know ul {
+		margin: 0;
+		padding-left: 1.2rem;
+		line-height: 1.55;
+	}
+	.know li + li {
+		margin-top: 0.3rem;
+	}
+	.potluck dl {
+		margin: 0;
+	}
+	.potluck dl div {
+		display: grid;
+		grid-template-columns: 7rem 1fr;
+		gap: 0.75rem;
+		padding: 0.4rem 0;
+		border-top: 1px solid rgb(var(--gray-light));
+		line-height: 1.45;
+	}
+	.potluck dt {
+		font-weight: 700;
+		color: rgb(var(--black));
+	}
+	.potluck dd {
+		margin: 0;
+	}
+	.potluck p {
+		margin: 0.7rem 0 0;
+		line-height: 1.5;
+	}
+	.prose {
+		color: rgb(var(--gray-dark));
+	}
+	.button.open-all {
+		margin: 0 0 1rem;
+		padding: 0.35em 0.9em;
+		font-size: 0.9rem;
+	}
+	.button[hidden] {
+		display: none;
+	}
+	.end {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+	.back {
+		font-weight: 700;
+		color: var(--accent-dark);
 	}
 
 	@media print {
-		.no-print,
-		:global(header),
-		:global(footer) {
-			display: none !important;
-		}
 		main {
 			width: 100%;
 		}
-		.hero img {
-			max-height: 260px;
-			box-shadow: none;
+		.hero :global(img) {
+			max-height: 200px;
 		}
 	}
 </style>

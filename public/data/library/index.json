@@ -1,16 +1,16 @@
 {
- "generatedAt": "2026-12-19 15:39 UTC",
+ "generatedAt": "2026-12-20 15:47 UTC",
  "schemaVersion": 2,
  "totals": {
-  "uniqueTitles": 4116,
+  "uniqueTitles": 4121,
   "byKind": {
-   "movie": 3275,
+   "movie": 3280,
    "show": 731,
    "artist": 110
   },
-  "episodes": 38469,
+  "episodes": 38474,
   "tracks": 3954,
-  "sizeGb": 77530.6
+  "sizeGb": 77571.7
  },
  "libraries": [
   {
@@ -23,8 +23,8 @@
   {
    "name": "Movies",
    "type": "movie",
-   "titles": 3168,
-   "sizeGb": 30734.5
+   "titles": 3173,
+   "sizeGb": 30769.8
   },
   {
    "name": "Music",
@@ -42,8 +42,8 @@
    "name": "TV Shows",
    "type": "show",
    "titles": 564,
-   "episodes": 33819,
-   "sizeGb": 41499.4
+   "episodes": 33824,
+   "sizeGb": 41505.2
   }
  ],
  "files": {
