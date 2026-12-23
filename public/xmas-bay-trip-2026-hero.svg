@@ -1,4 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-label="A winter evening over the Golden Gate Bridge with a decorated Christmas tree on the shore">
+  <style>
+    /* Animation (plays wherever the picture shows; the still frame is the drawing below). */
+    .stars circle, .lights circle { animation: twinkle 2.4s ease-in-out infinite; }
+    .stars circle:nth-child(3n+1), .lights circle:nth-child(3n+1) { animation-delay: -0.8s; }
+    .stars circle:nth-child(3n+2), .lights circle:nth-child(3n+2) { animation-delay: -1.6s; animation-duration: 3s; }
+    @keyframes twinkle { 50% { opacity: 0.25; } }
+    .moon { animation: moon 7s ease-in-out infinite; }
+    @keyframes moon { 50% { opacity: 1; } }
+    .topper { transform-box: fill-box; transform-origin: center; animation: topper 2.2s ease-in-out infinite; }
+    @keyframes topper { 50% { transform: scale(1.18) rotate(8deg); } }
+    .ripple rect { transform-box: fill-box; transform-origin: top; animation: ripple 2.6s ease-in-out infinite; }
+    .ripple rect:nth-child(2) { animation-delay: -1.3s; }
+    @keyframes ripple { 50% { transform: scaleY(0.75) skewX(6deg); } }
+    .snow circle { animation: snow 7s linear infinite; }
+    .snow .extra { opacity: 0; }
+    .snow circle:nth-child(2n) { animation-duration: 9s; }
+    .snow circle:nth-child(3n) { animation-delay: -2s; }
+    .snow circle:nth-child(4n+1) { animation-delay: -4s; }
+    .snow circle:nth-child(5n+2) { animation-delay: -5.5s; }
+    @keyframes snow {
+      0% { opacity: 0; transform: translate(0, -120px); }
+      15% { opacity: 1; }
+      50% { transform: translate(18px, 0); }
+      85% { opacity: 1; }
+      100% { opacity: 0; transform: translate(-6px, 120px); }
+    }
+    /* People who turn off motion on their device see the still picture. */
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
   <defs>
     <linearGradient id="xbSky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#1f3a5f"/>
@@ -12,13 +41,13 @@
   </defs>
   <rect width="1200" height="600" fill="url(#xbSky)"/>
   <!-- stars -->
-  <g fill="#fdf6e3" opacity="0.85">
+  <g class="stars" fill="#fdf6e3" opacity="0.85">
     <circle cx="120" cy="70" r="2.5"/><circle cx="260" cy="130" r="2"/><circle cx="410" cy="60" r="2.5"/>
     <circle cx="560" cy="110" r="2"/><circle cx="720" cy="50" r="2.5"/><circle cx="1030" cy="90" r="2"/>
     <circle cx="1140" cy="160" r="2.5"/><circle cx="330" cy="200" r="1.8"/><circle cx="640" cy="180" r="1.8"/>
   </g>
   <!-- moon -->
-  <circle cx="1000" cy="150" r="46" fill="#fbeccd" opacity="0.9"/>
+  <circle class="moon" cx="1000" cy="150" r="46" fill="#fbeccd" opacity="0.9"/>
   <!-- far hills -->
   <path d="M0 400 Q150 330 320 380 Q480 420 640 360 Q820 300 1000 370 Q1100 400 1200 380 L1200 440 L0 440 Z" fill="#2c4466"/>
   <!-- water -->
@@ -33,7 +62,7 @@
   </g>
   <path d="M260 395 Q350 300 439 212 Q609 380 779 212 Q880 300 980 395" fill="none" stroke="#c8432b" stroke-width="5"/>
   <!-- reflections -->
-  <g fill="#f3c98b" opacity="0.35">
+  <g class="ripple" fill="#f3c98b" opacity="0.35">
     <rect x="432" y="450" width="14" height="40"/><rect x="772" y="450" width="14" height="40"/>
   </g>
   <!-- shore -->
@@ -42,15 +71,23 @@
   <polygon points="140,300 70,420 210,420" fill="#2f855a"/>
   <polygon points="140,340 55,480 225,480" fill="#276749"/>
   <rect x="128" y="480" width="24" height="30" fill="#7b4a2a"/>
-  <polygon points="140,282 146,298 163,298 149,308 154,324 140,314 126,324 131,308 117,298 134,298" fill="#f6c453"/>
-  <g>
+  <polygon class="topper" points="140,282 146,298 163,298 149,308 154,324 140,314 126,324 131,308 117,298 134,298" fill="#f6c453"/>
+  <g class="lights">
     <circle cx="120" cy="380" r="7" fill="#e53e3e"/><circle cx="165" cy="400" r="7" fill="#f6c453"/>
     <circle cx="100" cy="450" r="7" fill="#f6c453"/><circle cx="150" cy="440" r="7" fill="#e53e3e"/>
     <circle cx="190" cy="460" r="7" fill="#63b3ed"/><circle cx="130" cy="410" r="6" fill="#63b3ed"/>
   </g>
   <!-- snowflakes -->
-  <g fill="#ffffff" opacity="0.7">
+  <g class="snow" fill="#ffffff" opacity="0.7">
     <circle cx="310" cy="250" r="4"/><circle cx="600" cy="280" r="3.5"/><circle cx="900" cy="250" r="4"/>
     <circle cx="1080" cy="300" r="3.5"/><circle cx="360" cy="480" r="3"/><circle cx="1110" cy="470" r="3"/>
+    <circle class="extra" cx="180" cy="120" r="3"/>
+    <circle class="extra" cx="470" cy="90" r="3.5"/>
+    <circle class="extra" cx="680" cy="200" r="3"/>
+    <circle class="extra" cx="820" cy="120" r="3.5"/>
+    <circle class="extra" cx="980" cy="230" r="3"/>
+    <circle class="extra" cx="540" cy="360" r="3"/>
+    <circle class="extra" cx="250" cy="330" r="3.5"/>
+    <circle class="extra" cx="760" cy="470" r="3"/>
   </g>
 </svg>
