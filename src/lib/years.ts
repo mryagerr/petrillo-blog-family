@@ -43,3 +43,10 @@ export function reviewToAnnounce(events: readonly YearEvent[], now?: Date): numb
 		month === 11 && day.getUTCDate() === 31 ? year : month === 0 ? year - 1 : undefined;
 	return candidate && hasReview(events, candidate, now) ? candidate : undefined;
 }
+
+const MONTHS =
+	"January|February|March|April|May|June|July|August|September|October|November|December";
+
+/** An event's title without its date, for a page that's all one year: "Japan — June 2026" → "Japan". */
+export const nameInYear = (title: string): string =>
+	title.replace(new RegExp(`\\s*[—–:,-]?\\s*(?:(?:${MONTHS})\\s+)?\\b20\\d\\d$`), "") || title;

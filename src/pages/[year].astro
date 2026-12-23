@@ -1,0 +1,346 @@
+---
+// The year in review, at /2026/ (and /2027/, and so on): the page to text
+// everyone on New Year's. It builds itself from that year's events: the big
+// numbers are each event's `stats`, the lines are each event's `recap`, and
+// real photos replace the drawings as soon as they're added. Nothing is
+// written here by hand, so next year's page needs no work.
+//
+// It needs the family link; the Share button sends a link that has it.
+import BaseHead from "../components/BaseHead.astro";
+import BrickYear from "../components/BrickYear.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import HeroImage from "../components/HeroImage.astro";
+import ShareButton from "../components/ShareButton.astro";
+import { SIGN_OFF } from "../consts";
+import { BLUE, GREEN, RED, YELLOW } from "../lib/bricks";
+import { shortWhen, today } from "../lib/dates";
+import { eventLink, getPublishedEvents, getSortedEvents } from "../lib/events";
+import { photosFor } from "../lib/photos";
+import { eventsOfYear, hasReview, nameInYear } from "../lib/years";
+import "../styles/party.css";
+
+export const prerender = false;
+
+const year = /^20\d\d$/.test(Astro.params.year ?? "") ? Number(Astro.params.year) : 0;
+const everything = await getPublishedEvents();
+if (!year || !hasReview(everything, year)) return new Response(null, { status: 404 });
+
+const events = eventsOfYear(everything, year).map((event) => ({
+	event,
+	name: nameInYear(event.data.title),
+	photos: photosFor(event.id, Astro.locals.unlocked).slice(0, 4),
+}));
+const stats = events.flatMap(({ event }) => event.data.stats);
+const next = (await getSortedEvents()).upcoming
+	.filter((e) => e.data.eventDate && !e.data.tbd && e.data.eventDate.getUTCFullYear() > year)
+	.slice(0, 4);
+
+const now = today();
+const lastDay = new Date(Date.UTC(year, 11, 31));
+const over = now >= lastDay;
+const title = over ? `Our ${year} in review` : `Our ${year} so far`;
+const month = (d: Date) => d.toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
+const COLORS = [RED, YELLOW, BLUE, GREEN];
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<BaseHead title={title} description={`The big numbers and the best days. Happy New Year from ${SIGN_OFF}.`} image="/year-hero.svg" />
+	</head>
+	<body>
+		<Header />
+		<main>
+			<div class="top">
+				<BrickYear value={year} class="year" />
+				<h1>{over ? "Happy New Year!" : "So far this year"}</h1>
+				<p>
+					{over ? `Here's our ${year}` : `Our ${year}`}, from {SIGN_OFF}.
+				</p>
+			</div>
+
+			{
+				stats.length > 0 && (
+					<ul class="numbers" aria-label={`${year} in numbers`}>
+						{stats.map((s, i) => (
+							<li style={`--brick: ${COLORS[i % COLORS.length]}; --i: ${i}`}>
+								<strong>{s.number}</strong>
+								<span>{s.label}</span>
+							</li>
+						))}
+					</ul>
+				)
+			}
+
+			<ol class="story">
+				{
+					events.map(({ event, name, photos }) => (
+						<li>
+							<a href={eventLink(event)}>
+								{photos.length > 0 ? (
+									<div class={`photos of-${photos.length}`}>
+										{photos.map((p) => (
+											<img src={p.thumb} alt={p.alt} width={p.width} height={p.height} loading="lazy" decoding="async" />
+										))}
+									</div>
+								) : (
+									event.data.heroImage && (
+										<div class="art">
+											<HeroImage src={event.data.heroImage} animation={event.data.heroAnimation} loading="lazy" />
+										</div>
+									)
+								)}
+								<p class="month">{month(event.data.eventDate!)}</p>
+								<h2>{name}</h2>
+							</a>
+							{event.data.recap && <p class="recap">{event.data.recap}</p>}
+						</li>
+					))
+				}
+			</ol>
+
+			{
+				next.length > 0 && (
+					<section class="next">
+						<h2>See you in {year + 1}</h2>
+						<ul>
+							{next.map((event) => (
+								<li>
+									<a href={eventLink(event)}>{event.data.title}</a>
+									<span>{shortWhen(event.data)}</span>
+								</li>
+							))}
+						</ul>
+					</section>
+				)
+			}
+
+			<ShareButton title={title} label="Send this to family" />
+		</main>
+		<Footer />
+	</body>
+</html>
+
+<style>
+	main {
+		width: 860px;
+		box-sizing: border-box;
+		padding-top: 1.6rem;
+	}
+	.top {
+		margin-bottom: 2.4rem;
+		text-align: center;
+	}
+	main :global(.year) {
+		display: block;
+		width: min(100%, 27rem);
+		height: auto;
+		margin: 1rem auto 1.6rem;
+	}
+	h1,
+	h2,
+	.numbers strong {
+		font-family: "Fredoka", "Nunito", system-ui, sans-serif;
+		font-weight: 700;
+	}
+	h1 {
+		margin: 0;
+		font-size: clamp(2.3rem, 10vw, 3.6rem);
+		line-height: 1.1;
+	}
+	.top p {
+		margin: 0.4rem 0 0;
+		font-size: 1.15rem;
+	}
+
+	/* The year's numbers, one toy brick each. */
+	.numbers {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1.5rem 0.9rem;
+		margin: 0 0 2.6rem;
+		padding: 0.7rem 0 0;
+		list-style: none;
+	}
+	.numbers li {
+		position: relative;
+		padding: 1rem 0.9rem 1.5rem;
+		border-radius: 10px;
+		background: var(--brick);
+		box-shadow: inset 0 -9px 0 rgba(0, 0, 0, 0.18);
+		color: #0e1a3b;
+		line-height: 1.25;
+		text-align: center;
+		animation: land 0.7s ease-in both;
+		animation-delay: calc(var(--i) * 0.09s);
+	}
+	/* The studs on top */
+	.numbers li::before {
+		content: "";
+		position: absolute;
+		top: -10px;
+		left: 14%;
+		right: 14%;
+		height: 11px;
+		background:
+			linear-gradient(var(--brick) 0 0) left / 34% 100% no-repeat,
+			linear-gradient(var(--brick) 0 0) right / 34% 100% no-repeat;
+	}
+	/* The first one is wide, and so is the last if it would sit alone. */
+	.numbers li:first-child,
+	.numbers li:last-child:nth-child(even) {
+		grid-column: 1 / -1;
+	}
+	.numbers strong {
+		display: block;
+		font-size: 3.1rem;
+		line-height: 1.05;
+		color: inherit;
+	}
+	.numbers li:first-child strong {
+		font-size: 4.6rem;
+	}
+	.numbers span {
+		font-weight: 700;
+	}
+	@keyframes land {
+		0% {
+			opacity: 0;
+			transform: translateY(-60px);
+		}
+		60% {
+			transform: translateY(0);
+		}
+		78% {
+			transform: translateY(-7px);
+		}
+		100% {
+			transform: translateY(0);
+		}
+	}
+
+	.story {
+		display: grid;
+		gap: 2rem 1.6rem;
+		margin: 0 0 2.6rem;
+		padding: 0;
+		list-style: none;
+	}
+	.story a {
+		display: block;
+		color: inherit;
+		text-decoration: none;
+	}
+	.story .art,
+	.photos {
+		overflow: hidden;
+		aspect-ratio: 2 / 1;
+		border-radius: 18px;
+		background: rgb(var(--gray-light));
+	}
+	.story img,
+	.story .art :global(img) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		border-radius: 0;
+	}
+	.photos {
+		display: grid;
+		gap: 4px;
+		aspect-ratio: 4 / 3;
+	}
+	.photos img {
+		min-height: 0;
+	}
+	.of-2 {
+		grid-template-columns: 1fr 1fr;
+	}
+	.of-3,
+	.of-4 {
+		grid-template-columns: 1fr 1fr;
+		grid-template-rows: 1fr 1fr;
+	}
+	.of-3 img:first-child {
+		grid-row: 1 / -1;
+	}
+	.month {
+		margin: 0.7rem 0 0;
+		font-size: 0.95rem;
+		font-weight: 700;
+		color: var(--accent-dark);
+	}
+	.story h2,
+	.next h2 {
+		margin: 0;
+		font-size: 1.6rem;
+		line-height: 1.2;
+	}
+	.story a:hover h2 {
+		color: var(--accent-dark);
+	}
+	.recap {
+		margin: 0.2rem 0 0;
+	}
+
+	.next {
+		margin-bottom: 1.6rem;
+		padding: 1.2rem 1.3rem 1.3rem;
+		border-radius: 18px;
+		background: #0e1a3b;
+		color: #cbd5f0;
+	}
+	.next h2 {
+		margin-bottom: 0.5rem;
+		color: #ffc83d;
+	}
+	.next ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.next li {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0 1rem;
+		padding: 0.3rem 0;
+	}
+	.next a {
+		font-weight: 700;
+		color: #ffffff;
+	}
+
+	@media (min-width: 700px) {
+		.numbers {
+			grid-template-columns: repeat(4, 1fr);
+		}
+		.numbers li:first-child,
+		.numbers li:last-child:nth-child(4n + 2) {
+			grid-column: span 2;
+		}
+		.numbers li:last-child:nth-child(4n + 1) {
+			grid-column: span 3;
+		}
+		.story {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.numbers li {
+			animation: none;
+		}
+	}
+	@media print {
+		.numbers li {
+			animation: none;
+			-webkit-print-color-adjust: exact;
+			print-color-adjust: exact;
+		}
+		.story li {
+			break-inside: avoid;
+		}
+	}
+</style>

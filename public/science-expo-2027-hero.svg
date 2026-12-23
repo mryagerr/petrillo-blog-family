@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="Science at the ballpark: a giant atom with a baseball in the middle, a rocket and a bubbling flask over a green ball field">
+  <style>
+    /* Animation (plays wherever the picture shows; the still frame is the drawing below). */
+    .orbit { animation: orbit 6s linear infinite; }
+    .back { animation-direction: reverse; }
+    @keyframes orbit { to { transform: rotate(360deg); } }
+    .ball { transform-box: fill-box; transform-origin: center; animation: ball 5s ease-in-out infinite; }
+    @keyframes ball { 50% { transform: rotate(14deg) scale(1.04); } }
+    .rocket { animation: rocket 3.4s ease-in-out infinite; }
+    @keyframes rocket { 50% { transform: translate(9px, -34px); } }
+    .flame { transform-box: fill-box; transform-origin: center top; animation: flame .28s ease-in-out infinite alternate; }
+    @keyframes flame { to { transform: scale(.82, 1.25); } }
+    .puff { transform-box: fill-box; transform-origin: center; animation: puff 3.4s ease-in-out infinite; }
+    .puff:nth-child(2n) { animation-delay: -1.7s; }
+    @keyframes puff { 50% { transform: scale(1.18); } }
+    .bubble { animation: bubble 3s ease-in infinite; }
+    .bubble:nth-child(2) { animation-delay: -.7s; }
+    .bubble:nth-child(3) { animation-delay: -1.4s; }
+    .bubble:nth-child(4) { animation-delay: -2.1s; }
+    .bubble:nth-child(5) { animation-delay: -2.6s; }
+    @keyframes bubble { 0% { transform: translateY(40px); opacity: 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(-90px); opacity: 0; } }
+    .star { transform-box: fill-box; transform-origin: center; animation: star 2.6s ease-in-out infinite; }
+    .star:nth-child(2n) { animation-delay: -1.3s; }
+    @keyframes star { 50% { transform: scale(.55) rotate(40deg); opacity: .5; } }
+    /* People who turn off motion on their device see the still picture. */
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd98a"/><stop offset=".55" stop-color="#ffe9c2"/><stop offset="1" stop-color="#fff6e3"/></linearGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fbf6b"/><stop offset="1" stop-color="#4c9f58"/></linearGradient>
+    <clipPath id="flask"><path d="M944 214 h72 v92 l86 158 q14 34 -24 34 h-196 q-38 0 -24 -34 l86 -158 z"/></clipPath>
+  </defs>
+  <rect width="1200" height="630" fill="url(#sky)"/>
+  <!-- graph paper -->
+  <path d="M60 0V630M120 0V630M180 0V630M240 0V630M300 0V630M360 0V630M420 0V630M480 0V630M540 0V630M600 0V630M660 0V630M720 0V630M780 0V630M840 0V630M900 0V630M960 0V630M1020 0V630M1080 0V630M1140 0V630M0 45H1200M0 105H1200M0 165H1200M0 225H1200M0 285H1200M0 345H1200M0 405H1200M0 465H1200M0 525H1200M0 585H1200" stroke="#e3a94f" stroke-width="2" opacity=".22"/>
+  <g fill="#ffffff" stroke="#24405e" stroke-width="4" stroke-linejoin="round">
+    <path class="star" d="M92 70 l7.3 18.7 l18.7 7.3 l-18.7 7.3 l-7.3 18.7 l-7.3 -18.7 l-18.7 -7.3 l18.7 -7.3 z"/><path class="star" d="M392 50 l5.6 14.4 l14.4 5.6 l-14.4 5.6 l-5.6 14.4 l-5.6 -14.4 l-14.4 -5.6 l14.4 -5.6 z"/><path class="star" d="M812 56 l6.2 15.8 l15.8 6.2 l-15.8 6.2 l-6.2 15.8 l-6.2 -15.8 l-15.8 -6.2 l15.8 -6.2 z"/><path class="star" d="M1112 92 l7.8 20.2 l20.2 7.8 l-20.2 7.8 l-7.8 20.2 l-7.8 -20.2 l-20.2 -7.8 l20.2 -7.8 z"/><path class="star" d="M80 312 l5.0 13.0 l13.0 5.0 l-13.0 5.0 l-5.0 13.0 l-5.0 -13.0 l-13.0 -5.0 l13.0 -5.0 z"/><path class="star" d="M1130 312 l5.0 13.0 l13.0 5.0 l-13.0 5.0 l-5.0 13.0 l-5.0 -13.0 l-13.0 -5.0 l13.0 -5.0 z"/>
+  </g>
+  <!-- ball field -->
+  <path d="M0 520 Q600 440 1200 520 V630 H0 Z" fill="url(#grass)"/>
+  <path d="M600 500 L860 630 H340 Z" fill="#d79a5b"/>
+  <path d="M600 540 L756 630 H444 Z" fill="#63b364"/>
+  <path d="M600 500 L340 630 M600 500 L860 630" stroke="#ffffff" stroke-width="7"/>
+  <path d="M600 486 l22 11 l-22 11 l-22 -11 z" fill="#ffffff"/>
+  <!-- atom with a baseball for a nucleus -->
+  <ellipse cx="600" cy="285" rx="250" ry="85" transform="rotate(0 600 285)" fill="none" stroke="#24405e" stroke-width="7"/>
+  <g transform="translate(600 285) rotate(0) scale(1 0.34)">
+    <g class="orbit" style="animation-duration: 7s"><g transform="translate(234.9 85.5)"><g class="orbit back" style="animation-duration: 7s"><circle r="19" transform="scale(1 2.9412)" fill="#e8483c" stroke="#24405e" stroke-width="5"/></g></g></g>
+  </g>
+  <ellipse cx="600" cy="285" rx="250" ry="85" transform="rotate(60 600 285)" fill="none" stroke="#24405e" stroke-width="7"/>
+  <g transform="translate(600 285) rotate(60) scale(1 0.34)">
+    <g class="orbit" style="animation-duration: 5.5s"><g transform="translate(-234.9 -85.5)"><g class="orbit back" style="animation-duration: 5.5s"><circle r="19" transform="scale(1 2.9412)" fill="#3d8bff" stroke="#24405e" stroke-width="5"/></g></g></g>
+  </g>
+  <ellipse cx="600" cy="285" rx="250" ry="85" transform="rotate(-60 600 285)" fill="none" stroke="#24405e" stroke-width="7"/>
+  <g transform="translate(600 285) rotate(-60) scale(1 0.34)">
+    <g class="orbit" style="animation-duration: 8.5s"><g transform="translate(-85.5 234.9)"><g class="orbit back" style="animation-duration: 8.5s"><circle r="19" transform="scale(1 2.9412)" fill="#3fbf6a" stroke="#24405e" stroke-width="5"/></g></g></g>
+  </g>
+  <g transform="translate(600 285)"><g class="ball">
+    <circle r="92" fill="#ffffff" stroke="#24405e" stroke-width="7"/>
+    <g fill="none" stroke="#d63b34" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-74 -52 Q-14 0 -74 52"/><path d="M74 -52 Q14 0 74 52"/>
+      <path d="M-47.8 -41 l-9 7 l-11 -6"/><path d="M-38.2 -24 l-9 7 l-11 -6"/><path d="M-35.0 -7 l-9 7 l-11 -6"/><path d="M-38.2 10 l-9 7 l-11 -6"/><path d="M-47.8 27 l-9 7 l-11 -6"/><path d="M47.8 -41 l9 7 l11 -6"/><path d="M38.2 -24 l9 7 l11 -6"/><path d="M35.0 -7 l9 7 l11 -6"/><path d="M38.2 10 l9 7 l11 -6"/><path d="M47.8 27 l9 7 l11 -6"/>
+    </g>
+  </g></g>
+  <!-- rocket -->
+  <g class="puffs" fill="#ffffff" stroke="#24405e" stroke-width="5">
+    <circle class="puff" cx="150" cy="520" r="40"/><circle class="puff" cx="206" cy="536" r="48"/><circle class="puff" cx="268" cy="518" r="38"/>
+  </g>
+  <g class="rocket"><g transform="translate(222 300) rotate(10)" stroke="#24405e" stroke-width="7" stroke-linejoin="round">
+    <g class="flame"><path d="M-30 110 Q0 236 30 110 Z" fill="#ff9d2e"/><path d="M-14 110 Q0 176 14 110 Z" fill="#ffe27a" stroke="none"/></g>
+    <path d="M-52 38 L-96 118 L-44 100 Z" fill="#3d8bff"/><path d="M52 38 L96 118 L44 100 Z" fill="#3d8bff"/>
+    <path d="M0 -166 C62 -108 66 10 44 112 H-44 C-66 10 -62 -108 0 -166 Z" fill="#ffffff"/>
+    <path d="M0 -166 C30 -138 47 -100 53 -62 H-53 C-47 -100 -30 -138 0 -166 Z" fill="#e8483c"/>
+    <circle cy="-8" r="27" fill="#9adcf0"/>
+    <path d="M-50 74 H50" fill="none"/>
+  </g></g>
+  <!-- flask -->
+  <g clip-path="url(#flask)">
+    <rect x="820" y="200" width="320" height="310" fill="#ffffff" opacity=".75"/>
+    <path d="M820 380 q40 -18 80 0 t80 0 t80 0 t80 0 V520 H820 Z" fill="#8a5cf6"/>
+    <g fill="#d9c8ff">
+      <circle class="bubble" cx="926" cy="462" r="13"/><circle class="bubble" cx="972" cy="428" r="9"/><circle class="bubble" cx="1012" cy="470" r="15"/><circle class="bubble" cx="1046" cy="436" r="10"/><circle class="bubble" cx="988" cy="400" r="7"/>
+    </g>
+  </g>
+  <path d="M944 214 h72 v92 l86 158 q14 34 -24 34 h-196 q-38 0 -24 -34 l86 -158 z" fill="none" stroke="#24405e" stroke-width="8" stroke-linejoin="round"/>
+  <rect x="926" y="196" width="108" height="24" rx="12" fill="#ffffff" stroke="#24405e" stroke-width="8"/>
+</svg>

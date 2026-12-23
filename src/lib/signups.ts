@@ -57,9 +57,15 @@ function answerText(r: TallyResponse): string {
 
 /** A sensible number of people, or 0. */
 function people(r: TallyResponse): number {
-	const n = Number.parseInt(String(r.answer ?? r.value ?? r.formattedAnswer ?? ""), 10);
-	return Number.isFinite(n) && n > 0 ? Math.min(n, 30) : 0;
+	const text = [r.answer, r.value, r.formattedAnswer].find((v) => v !== null && v !== undefined);
+	const n = Number(String(text).trim());
+	return Number.isInteger(n) && n > 0 ? Math.min(n, 30) : 0;
 }
+
+/** "How many adults?", "How many kids?" */
+const ASKS_FOR_A_NUMBER = /^\s*(how many|number of)\b/;
+/** "Which parts of the trip are you joining?" */
+const ASKS_WHICH_PARTS = /\b(which|what) (parts?|legs?)\b/;
 
 /** Adds up people per part of the trip. Exported for tests. */
 export function tally(pages: readonly TallyPage[], groups: readonly string[]): SignUpTotals {
@@ -79,8 +85,8 @@ export function tally(pages: readonly TallyPage[], groups: readonly string[]): S
 		let parts = "";
 		for (const r of submission.responses ?? []) {
 			const title = titles.get(r.questionId ?? "") ?? "";
-			if (/how many|adults|kids|children/.test(title)) size += people(r);
-			else if (/which|parts?|legs?/.test(title)) parts += ` ${answerText(r).toLowerCase()}`;
+			if (ASKS_FOR_A_NUMBER.test(title)) size += people(r);
+			else if (ASKS_WHICH_PARTS.test(title)) parts += ` ${answerText(r).toLowerCase()}`;
 		}
 		for (const t of totals) {
 			// Someone who left the numbers blank is still coming.

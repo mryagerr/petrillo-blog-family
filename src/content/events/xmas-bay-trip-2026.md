@@ -14,6 +14,7 @@ details:
   - "A road trip: Solvang → Monterey → Pleasanton → San Francisco, then the drive home on Tue Dec 29."
   - "Meet-up windows: Monterey Dec 21–23 · East Bay Dec 23–26 · San Francisco Dec 26–29."
   - "Christmas Eve and Christmas Day are family time."
+recap: "Danish Christmas in Solvang, sea otters in Monterey, family in the East Bay and three nights in San Francisco."
 stats:
   - { number: "9", label: "nights up the California coast" }
 ---

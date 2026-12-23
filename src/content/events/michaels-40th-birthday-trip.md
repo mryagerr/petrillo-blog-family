@@ -258,6 +258,17 @@ tickets and activities. Here are rough planning ballparks so each family can
 decide which legs make sense —
 **confirm current prices when you book**, since rates move a lot by date.
 
+| Leg | Nights | One room, before tax |
+| --- | --- | --- |
+| **MGM Grand**, Jun 15–19 | 4 | $720–$1,220 |
+| **Zion**, Jun 19–22 | 3 | $990–$1,260 |
+| **Mandalay Bay**, Jun 22–25 | 3 | $540–$915 |
+| **All three** | 10 | $2,250–$3,395 |
+
+That's the nightly prices below times the number of nights, with the resort fees
+included at the two Vegas hotels. Friday, June 18 is a weekend night, so expect
+that one to run higher.
+
 These are rough estimates from late-2026 listings, not quotes:
 
 - **Vegas rooms (MGM Grand, Mandalay Bay)** — summer weeknights are the Strip's
