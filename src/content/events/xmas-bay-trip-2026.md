@@ -35,6 +35,19 @@ Four stops, then the drive home on Tuesday, Dec 29.
 - The Monterey Bay Aquarium (Tuesday, Dec 22)
 - Dennis the Menace Playground and the MY Museum
 
+**Watch the recap:** our Monterey Bay video from the trip.
+
+<iframe
+  src="https://www.youtube-nocookie.com/embed/NveUOiFDGWM"
+  title="Monterey Bay trip video, 2026"
+  style="display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 12px;"
+  loading="lazy"
+  referrerpolicy="strict-origin-when-cross-origin"
+  allow="encrypted-media; picture-in-picture; web-share"
+  allowfullscreen></iframe>
+
+[Open the video on YouTube](https://youtu.be/NveUOiFDGWM)
+
 ### 🎄 Pleasanton · East Bay — Dec 23–26
 
 - Christmas Eve party (Thursday, Dec 24)
